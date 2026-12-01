@@ -1,0 +1,247 @@
+/*
+ * Dorm Management System - 3-Color Desktop Palette
+ * 1. Dark Slate   (#2F3640) - Shared sidebar, headings, dark buttons
+ * 2. Cool Mist    (#DCE3EA / #F7F9FB) - Main canvas & flat cards
+ * 3. Steel Blue   (#4A7C9B) - Active nav, primary actions, highlights
+ */
+
+.root {
+    -fx-font-family: "Segoe UI", "System";
+    -fx-font-size: 13px;
+    -fx-background-color: #DCE3EA;
+    -fx-text-fill: #2F3640;
+}
+
+/* Shared Left Sidebar */
+.sidebar {
+    -fx-background-color: #2F3640;
+    -fx-padding: 20 14 20 14;
+}
+
+.sidebar-brand {
+    -fx-text-fill: #F7F9FB;
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-role {
+    -fx-text-fill: #DCE3EA;
+    -fx-background-color: #4A7C9B;
+    -fx-padding: 3 10 3 10;
+    -fx-background-radius: 3;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.sidebar-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #DCE3EA;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 4;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+}
+
+.sidebar-btn:hover {
+    -fx-background-color: #3D4652;
+    -fx-text-fill: #FFFFFF;
+}
+
+.sidebar-btn-active {
+    -fx-background-color: #4A7C9B;
+    -fx-text-fill: #FFFFFF;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 4;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.sidebar-logout-btn {
+    -fx-background-color: #3D4652;
+    -fx-text-fill: #F7F9FB;
+    -fx-alignment: CENTER;
+    -fx-padding: 9 14 9 14;
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
+}
+
+.sidebar-logout-btn:hover {
+    -fx-background-color: #4A7C9B;
+}
+
+/* Common Top Toolbar */
+.topbar {
+    -fx-background-color: #F7F9FB;
+    -fx-border-color: #C5CED8;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 12 22 12 22;
+}
+
+.topbar-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2F3640;
+}
+
+.topbar-user {
+    -fx-text-fill: #596573;
+    -fx-font-size: 12px;
+}
+
+/* Content Canvas & Cards */
+.content-pane {
+    -fx-background-color: #DCE3EA;
+    -fx-padding: 18;
+}
+
+.scroll-clean {
+    -fx-background: #DCE3EA;
+    -fx-background-color: #DCE3EA;
+    -fx-border-color: transparent;
+}
+
+.card {
+    -fx-background-color: #F7F9FB;
+    -fx-border-color: #C5CED8;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 16;
+}
+
+.card-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2F3640;
+}
+
+.card-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #596573;
+}
+
+/* Stat Boxes inside Cards */
+.stat-box {
+    -fx-background-color: #DCE3EA;
+    -fx-background-radius: 4;
+    -fx-padding: 12 16 12 16;
+}
+
+.stat-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2F3640;
+}
+
+.stat-value-accent {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #4A7C9B;
+}
+
+.stat-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #596573;
+}
+
+/* List Row Items (matching wireframe rows) */
+.row-item {
+    -fx-background-color: #DCE3EA;
+    -fx-background-radius: 3;
+    -fx-padding: 9 12 9 12;
+}
+
+/* Buttons */
+.btn-primary {
+    -fx-background-color: #4A7C9B;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #3D6985;
+}
+
+.btn-dark {
+    -fx-background-color: #2F3640;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-padding: 7 14 7 14;
+    -fx-background-radius: 4;
+    -fx-cursor: hand;
+}
+
+.btn-dark:hover {
+    -fx-background-color: #4A7C9B;
+}
+
+.btn-secondary {
+    -fx-background-color: #DCE3EA;
+    -fx-text-fill: #2F3640;
+    -fx-border-color: #B6C2CF;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+    -fx-padding: 7 14 7 14;
+    -fx-cursor: hand;
+}
+
+.btn-secondary:hover {
+    -fx-background-color: #CFD8E2;
+}
+
+/* Form Controls */
+.text-field, .password-field, .text-area, .combo-box, .date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #B6C2CF;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+
+.text-field:focused, .password-field:focused, .text-area:focused {
+    -fx-border-color: #4A7C9B;
+}
+
+/* Tables */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #C5CED8;
+    -fx-border-width: 1;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #DCE3EA;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: #2F3640;
+    -fx-font-weight: bold;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #4A7C9B;
+}
+
+/* Subtle Semantic Status Indicators (Resolved = Green, Open/Unpaid = Red) */
+.status-resolved {
+    -fx-text-fill: #2E7D32;
+    -fx-font-weight: bold;
+}
+
+.status-open {
+    -fx-text-fill: #C62828;
+    -fx-font-weight: bold;
+}
+
+.badge-count {
+    -fx-background-color: #2F3640;
+    -fx-text-fill: #FFFFFF;
+    -fx-padding: 2 9 2 9;
+    -fx-background-radius: 10;
+    -fx-font-weight: bold;
+}

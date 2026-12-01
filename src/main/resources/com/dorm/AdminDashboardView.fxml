@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefHeight="560.0" prefWidth="820.0" spacing="16.0" styleClass="content-pane"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.dorm.ui.controller.AdminDashboardController">
+
+    <!-- Top Wide Card: Admin Information & Quick Alerts -->
+    <VBox spacing="10.0" styleClass="card">
+        <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <Label styleClass="card-title" text="Administrator Information" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label fx:id="adminRoleBadge" styleClass="sidebar-role" text="ADMIN" />
+        </HBox>
+        <Separator />
+        <HBox spacing="36.0">
+            <VBox spacing="3.0">
+                <Label styleClass="card-subtitle" text="Signed-in Account" />
+                <Label fx:id="adminEmailLabel" style="-fx-font-weight: bold;" text="admin@dorm.com" />
+            </VBox>
+            <VBox spacing="3.0">
+                <Label styleClass="card-subtitle" text="Active Residents" />
+                <Label fx:id="activeResidentsCountLabel" style="-fx-font-weight: bold;" text="0 Students" />
+            </VBox>
+            <VBox spacing="3.0">
+                <Label styleClass="card-subtitle" text="Unassigned Students" />
+                <Label fx:id="unassignedStudentsCountLabel" style="-fx-font-weight: bold;" text="0 Waiting" />
+            </VBox>
+            <VBox spacing="3.0">
+                <Label styleClass="card-subtitle" text="Rooms With Unpaid Fees" />
+                <Label fx:id="unpaidRoomsCountLabel" styleClass="status-open" text="0 Rooms" />
+            </VBox>
+        </HBox>
+    </VBox>
+
+    <!-- Bottom Split Row: Room Availability Summary (Left) | Open Issues Oldest-First (Right) -->
+    <HBox spacing="16.0" VBox.vgrow="ALWAYS">
+
+        <!-- Left Card: Available Rooms & Total Rooms -->
+        <VBox spacing="14.0" styleClass="card" HBox.hgrow="ALWAYS" prefWidth="380.0">
+            <Label styleClass="card-title" text="Dormitory Room Overview" />
+            <Label styleClass="card-subtitle" text="Current capacity and availability across all buildings." />
+
+            <GridPane hgap="12.0" vgap="12.0" VBox.vgrow="ALWAYS">
+                <columnConstraints>
+                    <ColumnConstraints hgrow="ALWAYS" percentWidth="50.0" />
+                    <ColumnConstraints hgrow="ALWAYS" percentWidth="50.0" />
+                </columnConstraints>
+                <rowConstraints>
+                    <RowConstraints vgrow="ALWAYS" percentHeight="50.0" />
+                    <RowConstraints vgrow="ALWAYS" percentHeight="50.0" />
+                </rowConstraints>
+
+                <VBox alignment="CENTER_LEFT" spacing="4.0" styleClass="stat-box" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                    <Label styleClass="stat-label" text="Available Rooms" />
+                    <Label fx:id="availableRoomsLabel" styleClass="stat-value-accent" text="0" />
+                    <Label styleClass="card-subtitle" text="Still have free beds" />
+                </VBox>
+
+                <VBox alignment="CENTER_LEFT" spacing="4.0" styleClass="stat-box" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                    <Label styleClass="stat-label" text="Total Rooms" />
+                    <Label fx:id="totalRoomsLabel" styleClass="stat-value" text="0" />
+                    <Label styleClass="card-subtitle" text="All dormitory rooms" />
+                </VBox>
+
+                <VBox alignment="CENTER_LEFT" spacing="4.0" styleClass="stat-box" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                    <Label styleClass="stat-label" text="Full Rooms" />
+                    <Label fx:id="fullRoomsLabel" styleClass="stat-value" text="0" />
+                    <Label styleClass="card-subtitle" text="At maximum capacity" />
+                </VBox>
+
+                <VBox alignment="CENTER_LEFT" spacing="4.0" styleClass="stat-box" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                    <Label styleClass="stat-label" text="Under Maintenance" />
+                    <Label fx:id="maintenanceRoomsLabel" styleClass="stat-value" text="0" />
+                    <Label styleClass="card-subtitle" text="Temporarily closed" />
+                </VBox>
+            </GridPane>
+
+            <HBox alignment="CENTER_RIGHT">
+                <Button fx:id="manageRoomsBtn" onAction="#handleOpenRooms" styleClass="btn-secondary" text="Open Room List" />
+            </HBox>
+        </VBox>
+
+        <!-- Right Card: Open Room Issues (Oldest to Newest, Scrollable + Redirect Button) -->
+        <VBox spacing="12.0" styleClass="card" HBox.hgrow="ALWAYS" prefWidth="410.0">
+            <HBox alignment="CENTER_LEFT" spacing="10.0">
+                <Label styleClass="card-title" text="Open Issues" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="totalOpenIssuesBadge" styleClass="badge-count" text="#0" />
+            </HBox>
+
+            <Label styleClass="card-subtitle" text="Sorted from oldest to newest. Double-click a row to inspect the room." />
+
+            <TableView fx:id="dashboardIssuesTable" VBox.vgrow="ALWAYS">
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                </columnResizePolicy>
+                <columns>
+                    <TableColumn fx:id="colDashRoom" maxWidth="115.0" minWidth="85.0" prefWidth="100.0" text="Room" />
+                    <TableColumn fx:id="colDashIssueTitle" text="Issue Title" />
+                    <TableColumn fx:id="colDashIssueDate" maxWidth="130.0" minWidth="100.0" prefWidth="115.0" text="Reported Date" />
+                </columns>
+            </TableView>
+
+            <HBox alignment="CENTER">
+                <Button fx:id="viewAllIssuesBtn" maxWidth="Infinity" onAction="#handleViewAllIssues" HBox.hgrow="ALWAYS"
+                        styleClass="btn-primary" text="View All Issues" />
+            </HBox>
+        </VBox>
+    </HBox>
+</VBox>

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Priority?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox prefHeight="560.0" prefWidth="820.0" spacing="14.0" styleClass="content-pane"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.dorm.ui.controller.AdminRoomListController">
+
+    <!-- Quick Add Room / Room Type Bar -->
+    <VBox spacing="10.0" styleClass="card">
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Label styleClass="card-title" text="Dormitory Rooms" />
+            <Label styleClass="card-subtitle" text="(Double-click any room or click View Room Detail to manage residents, payments, and issues)" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Button fx:id="openRoomDetailBtn" onAction="#handleOpenRoomDetail" styleClass="btn-primary" text="View Selected Room Detail" />
+        </HBox>
+        <Separator />
+        <HBox alignment="CENTER_LEFT" spacing="10.0">
+            <Label text="New Room:" />
+            <TextField fx:id="newBuildingInput" prefWidth="100.0" promptText="Dorm (e.g. A)" />
+            <TextField fx:id="newRoomNumberInput" prefWidth="100.0" promptText="Room (e.g. 101)" />
+            <ComboBox fx:id="newRoomTypeCombo" prefWidth="170.0" promptText="Select Room Type" />
+            <Button fx:id="addRoomBtn" onAction="#handleAddRoom" styleClass="btn-dark" text="+ Add Room" />
+            <Region HBox.hgrow="ALWAYS" />
+            <ComboBox fx:id="statusFilterCombo" prefWidth="145.0" promptText="All Statuses" />
+        </HBox>
+    </VBox>
+
+    <!-- Main Room List Card -->
+    <VBox spacing="12.0" styleClass="card" VBox.vgrow="ALWAYS">
+        <TableView fx:id="roomsTable" VBox.vgrow="ALWAYS">
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+            </columnResizePolicy>
+            <columns>
+                <TableColumn fx:id="colBuilding" maxWidth="95.0" minWidth="75.0" prefWidth="85.0" text="Dorm" />
+                <TableColumn fx:id="colRoomNumber" maxWidth="110.0" minWidth="85.0" prefWidth="95.0" text="Room" />
+                <TableColumn fx:id="colRoomType" text="Room Type" />
+                <TableColumn fx:id="colOccupancy" maxWidth="120.0" minWidth="95.0" prefWidth="105.0" text="Occupancy" />
+                <TableColumn fx:id="colPaymentRatio" maxWidth="135.0" minWidth="105.0" prefWidth="120.0" text="Payments Paid" />
+                <TableColumn fx:id="colIssueIndicator" maxWidth="110.0" minWidth="85.0" prefWidth="95.0" text="Issue Alert" />
+                <TableColumn fx:id="colRoomStatus" maxWidth="125.0" minWidth="100.0" prefWidth="115.0" text="Status" />
+            </columns>
+        </TableView>
+
+        <!-- Bottom Bar: Dorm Selector (Left) + Pagination Controls (Right) -->
+        <HBox alignment="CENTER_LEFT" spacing="8.0">
+            <Label style="-fx-font-weight: bold;" text="Dorm:" />
+            <HBox fx:id="dormFilterButtonsBox" spacing="6.0">
+                <Button fx:id="dormAllBtn" styleClass="btn-primary" text="All" />
+                <Button fx:id="dorm1Btn" styleClass="btn-dark" text="1" />
+                <Button fx:id="dorm2Btn" styleClass="btn-dark" text="2" />
+                <Button fx:id="dorm3Btn" styleClass="btn-dark" text="3" />
+            </HBox>
+
+            <Region HBox.hgrow="ALWAYS" />
+
+            <Label fx:id="roomPageInfoLabel" styleClass="card-subtitle" text="Page 1 / 1" />
+            <Button fx:id="prevPageBtn" onAction="#handlePrevPage" styleClass="btn-dark" text="&lt;" />
+            <Button fx:id="nextPageBtn" onAction="#handleNextPage" styleClass="btn-dark" text="&gt;" />
+        </HBox>
+    </VBox>
+</VBox>
