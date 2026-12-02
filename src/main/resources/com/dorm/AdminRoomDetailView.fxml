@@ -16,7 +16,7 @@
 
 <!-- Shared Room Detail Screen (Used when clicking a room from either Admin Rooms or Admin Issues) -->
 <ScrollPane fitToWidth="true" prefHeight="580.0" prefWidth="840.0" styleClass="scroll-clean"
-            stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.dorm.ui.controller.AdminRoomDetailController">
     <content>
         <VBox spacing="16.0" styleClass="content-pane">
@@ -39,7 +39,9 @@
                 <HBox alignment="CENTER_LEFT" spacing="10.0">
                     <Label styleClass="card-title" text="Residents in This Room" />
                     <Region HBox.hgrow="ALWAYS" />
-                    <Button fx:id="kickResidentBtn" onAction="#handleKickResident" styleClass="btn-dark" text="Remove Selected Resident" />
+                    <ComboBox fx:id="moveTargetRoomCombo" prefWidth="165.0" promptText="Move to room..." />
+                    <Button fx:id="moveResidentBtn" onAction="#handleMoveResident" styleClass="btn-secondary" text="Move Selected" />
+                    <Button fx:id="kickResidentBtn" onAction="#handleKickResident" styleClass="btn-dark" text="Check Out Selected" />
                 </HBox>
 
                 <TableView fx:id="residentsTable" prefHeight="175.0">
@@ -116,7 +118,7 @@
                             <TableColumn fx:id="colPayStudent" maxWidth="95.0" minWidth="75.0" prefWidth="85.0" text="Student" />
                             <TableColumn fx:id="colPayTitle" text="Invoice" />
                             <TableColumn fx:id="colPayFee" maxWidth="105.0" minWidth="80.0" prefWidth="95.0" text="Fee" />
-                            <TableColumn fx:id="colPayStatus" maxWidth="85.0" minWidth="70.0" prefWidth="80.0" text="Status" />
+                            <TableColumn fx:id="colPayStatus" maxWidth="155.0" minWidth="115.0" prefWidth="130.0" text="Status" />
                         </columns>
                     </TableView>
 

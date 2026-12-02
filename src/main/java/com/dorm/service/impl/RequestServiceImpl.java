@@ -10,6 +10,8 @@ import com.dorm.db.TransactionManager;
 import com.dorm.exception.ServiceException;
 import com.dorm.model.Request;
 import com.dorm.model.enums.RequestStatus;
+import com.dorm.model.enums.RequestType;
+import com.dorm.model.enums.Role;
 import com.dorm.service.RequestService;
 import com.dorm.util.Session;
 import com.dorm.util.ValidationUtils;
@@ -37,8 +39,9 @@ public class RequestServiceImpl implements RequestService {
     }
 
     @Override
-    public Request submitRequest(String studentId, int roomId, String title, String description) {
+    public Request submitRequest(String studentId, int roomId, RequestType requestType, String title, String description) {
         ValidationUtils.checkStudentOwnership(studentId, studentDao);
+        RequestType validType = requestType != null ? requestType : RequestType.REPAIR;
         String validTitle = ValidationUtils.requireText(title, "Title", 255);
         String validDesc = ValidationUtils.requireText(description, "Description", 4000);
 
@@ -49,7 +52,7 @@ public class RequestServiceImpl implements RequestService {
                 throw new ServiceException("Student does not have an active contract for this room.");
             }
 
-            return requestDao.save(new Request(null, studentId, roomId, validTitle, validDesc,
+            return requestDao.save(new Request(null, studentId, roomId, validType, validTitle, validDesc,
                     RequestStatus.PENDING, new Timestamp(System.currentTimeMillis()), null, null));
         } catch (SQLException e) {
             throw new ServiceException("Failed to submit request: " + e.getMessage(), e);
@@ -89,6 +92,19 @@ public class RequestServiceImpl implements RequestService {
     }
 
     @Override
+    public List<Request> getRequestsByType(RequestType type) {
+        Session.requireManager();
+        if (type == null) {
+            throw new ServiceException("Request type is required.");
+        }
+        try {
+            return requestDao.findByType(type);
+        } catch (SQLException e) {
+            throw new ServiceException("Failed to fetch requests by type: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public List<Request> getRequestsByStatus(RequestStatus status) {
         Session.requireManager();
         if (status == null) {
@@ -102,19 +118,12 @@ public class RequestServiceImpl implements RequestService {
     }
 
     @Override
-    public List<Request> getPendingRequests() {
-        Session.requireManager();
-        try {
-            return requestDao.findPendingRequests();
-        } catch (SQLException e) {
-            throw new ServiceException("Failed to fetch pending requests: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
     public List<Integer> getRoomIdsWithOpenRequests() {
         Session.requireManager();
         try {
+            if (Session.getAccount().getRole() == Role.STAFF) {
+                return requestDao.findRoomIdsWithOpenRequests(RequestType.REPAIR);
+            }
             return requestDao.findRoomIdsWithOpenRequests();
         } catch (SQLException e) {
             throw new ServiceException("Failed to fetch rooms with open requests: " + e.getMessage(), e);
@@ -125,9 +134,12 @@ public class RequestServiceImpl implements RequestService {
     public List<Request> getAllRequests() {
         Session.requireManager();
         try {
+            if (Session.getAccount().getRole() == Role.STAFF) {
+                return requestDao.findByType(RequestType.REPAIR);
+            }
             return requestDao.findAll();
         } catch (SQLException e) {
-            throw new ServiceException("Failed to fetch all requests: " + e.getMessage(), e);
+            throw new ServiceException("Failed to fetch requests: " + e.getMessage(), e);
         }
     }
 
@@ -137,19 +149,27 @@ public class RequestServiceImpl implements RequestService {
         if (resolverAccountId != Session.getAccount().getId()) {
             throw new ServiceException("Resolver ID must match currently logged-in account.");
         }
-        if (status != RequestStatus.PROCESSING && status != RequestStatus.RESOLVED) {
-            throw new ServiceException("Status must be updated to PROCESSING or RESOLVED.");
+        if (status != RequestStatus.PROCESSING
+                && status != RequestStatus.RESOLVED
+                && status != RequestStatus.REJECTED) {
+            throw new ServiceException("Status must be PROCESSING, RESOLVED, or REJECTED.");
         }
 
         return TransactionManager.execute(() -> {
             Request request = requestDao.findById(id)
                     .orElseThrow(() -> new ServiceException("Request not found."));
-            if (request.getRequestStatus() == RequestStatus.RESOLVED) {
-                throw new ServiceException("Request is already marked as resolved.");
+            if (Session.getAccount().getRole() == Role.STAFF && request.getRequestType() != RequestType.REPAIR) {
+                throw new ServiceException("Staff can only process repair requests.");
             }
+            if (request.getRequestStatus() == RequestStatus.RESOLVED
+                    || request.getRequestStatus() == RequestStatus.REJECTED) {
+                throw new ServiceException("Request has already been finalized.");
+            }
+
+            boolean closed = status == RequestStatus.RESOLVED || status == RequestStatus.REJECTED;
             request.setRequestStatus(status);
-            request.setResolvedTime(status == RequestStatus.RESOLVED ? new Timestamp(System.currentTimeMillis()) : null);
-            request.setResolvedBy(status == RequestStatus.RESOLVED ? resolverAccountId : null);
+            request.setResolvedTime(closed ? new Timestamp(System.currentTimeMillis()) : null);
+            request.setResolvedBy(closed ? resolverAccountId : null);
             return requestDao.update(request);
         });
     }

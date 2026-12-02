@@ -34,7 +34,7 @@ public class StudentLayoutController {
     public void initialize() {
         Account acc = Session.getAccount();
         if (acc != null) {
-            currentUserLabel.setText(acc.getEmail());
+            currentUserLabel.setText(acc.getUsername());
             showDashboard();
         }
     }
@@ -42,7 +42,7 @@ public class StudentLayoutController {
     @FXML
     public void showDashboard() {
         setActiveButton(navDashboardBtn);
-        pageTitleLabel.setText("My Dashboard");
+        pageTitleLabel.setText("My Room & Profile");
         StudentDashboardController ctrl = loadView("StudentDashboardView");
         if (ctrl != null) {
             ctrl.setLayoutController(this);
@@ -53,7 +53,7 @@ public class StudentLayoutController {
     @FXML
     public void showIssues() {
         setActiveButton(navIssuesBtn);
-        pageTitleLabel.setText("Room Issues");
+        pageTitleLabel.setText("Repair & Room Services");
         StudentIssueController ctrl = loadView("StudentIssueView");
         if (ctrl != null) {
             ctrl.refresh();

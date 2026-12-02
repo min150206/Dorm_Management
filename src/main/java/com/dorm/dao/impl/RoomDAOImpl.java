@@ -2,6 +2,7 @@ package com.dorm.dao.impl;
 
 import com.dorm.dao.RoomDAO;
 import com.dorm.model.Room;
+import com.dorm.model.enums.Gender;
 import com.dorm.model.enums.RoomStatus;
 
 import java.sql.PreparedStatement;
@@ -28,6 +29,7 @@ public class RoomDAOImpl extends AbstractDAO<Room, Integer> implements RoomDAO {
                 rs.getInt("room_type_id"),
                 rs.getString("room_number"),
                 rs.getString("building"),
+                Gender.fromString(rs.getString("room_gender")),
                 rs.getInt("current_occupancy"),
                 RoomStatus.fromString(rs.getString("room_status"))
         );
@@ -35,13 +37,13 @@ public class RoomDAOImpl extends AbstractDAO<Room, Integer> implements RoomDAO {
 
     @Override
     protected String getInsertSQL() {
-        return "INSERT INTO room (room_type_id, room_number, building, current_occupancy, room_status) "
-             + "VALUES (?, ?, ?, ?, ?)";
+        return "INSERT INTO room (room_type_id, room_number, building, room_gender, current_occupancy, room_status) "
+             + "VALUES (?, ?, ?, ?, ?, ?)";
     }
 
     @Override
     protected String getUpdateSQL() {
-        return "UPDATE room SET room_type_id = ?, room_number = ?, building = ?, "
+        return "UPDATE room SET room_type_id = ?, room_number = ?, building = ?, room_gender = ?, "
              + "current_occupancy = ?, room_status = ? WHERE room_id = ?";
     }
 
@@ -50,8 +52,9 @@ public class RoomDAOImpl extends AbstractDAO<Room, Integer> implements RoomDAO {
         ps.setInt(1, entity.getRoomTypeId());
         ps.setString(2, entity.getRoomNumber());
         ps.setString(3, entity.getBuilding());
-        ps.setInt(4, entity.getCurrentOccupancy());
-        ps.setString(5, entity.getRoomStatus().name());
+        ps.setString(4, entity.getRoomGender().name());
+        ps.setInt(5, entity.getCurrentOccupancy());
+        ps.setString(6, entity.getRoomStatus().name());
     }
 
     @Override
@@ -59,24 +62,25 @@ public class RoomDAOImpl extends AbstractDAO<Room, Integer> implements RoomDAO {
         ps.setInt(1, entity.getRoomTypeId());
         ps.setString(2, entity.getRoomNumber());
         ps.setString(3, entity.getBuilding());
-        ps.setInt(4, entity.getCurrentOccupancy());
-        ps.setString(5, entity.getRoomStatus().name());
-        ps.setInt(6, entity.getRoomId());
+        ps.setString(4, entity.getRoomGender().name());
+        ps.setInt(5, entity.getCurrentOccupancy());
+        ps.setString(6, entity.getRoomStatus().name());
+        ps.setInt(7, entity.getRoomId());
     }
 
     @Override
     public List<Room> findByBuilding(String building) throws SQLException {
-        return queryList("SELECT * FROM room WHERE building = ?", building);
+        return queryList("SELECT * FROM room WHERE building = ? ORDER BY room_number", building);
     }
 
     @Override
     public List<Room> findByStatus(RoomStatus status) throws SQLException {
-        return queryList("SELECT * FROM room WHERE room_status = ?", status.name());
+        return queryList("SELECT * FROM room WHERE room_status = ? ORDER BY building, room_number", status.name());
     }
 
     @Override
     public List<Room> findByRoomTypeId(int roomTypeId) throws SQLException {
-        return queryList("SELECT * FROM room WHERE room_type_id = ?", roomTypeId);
+        return queryList("SELECT * FROM room WHERE room_type_id = ? ORDER BY building, room_number", roomTypeId);
     }
 
     @Override
@@ -84,7 +88,19 @@ public class RoomDAOImpl extends AbstractDAO<Room, Integer> implements RoomDAO {
         return queryList(
             "SELECT r.* FROM room r "
           + "JOIN room_type rt ON r.room_type_id = rt.room_type_id "
-          + "WHERE r.room_status = 'AVAILABLE' AND r.current_occupancy < rt.capacity"
+          + "WHERE r.room_status = 'AVAILABLE' AND r.current_occupancy < rt.capacity "
+          + "ORDER BY r.building, r.room_number"
+        );
+    }
+
+    @Override
+    public List<Room> findAvailableByGender(Gender gender) throws SQLException {
+        return queryList(
+            "SELECT r.* FROM room r "
+          + "JOIN room_type rt ON r.room_type_id = rt.room_type_id "
+          + "WHERE r.room_status = 'AVAILABLE' AND r.room_gender = ? AND r.current_occupancy < rt.capacity "
+          + "ORDER BY r.building, r.room_number",
+            gender.name()
         );
     }
 

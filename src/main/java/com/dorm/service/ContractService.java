@@ -9,6 +9,9 @@ public interface ContractService {
 
     Contract createContract(String studentId, int roomId, Date startDate, Date endDate);
 
+    // Moves a student from their current ACTIVE room to another available room
+    Contract moveStudent(String studentId, int newRoomId, Date newEndDate);
+
     Optional<Contract> getContractById(int contractId);
 
     List<Contract> getContractsByStudent(String studentId);
@@ -23,7 +26,6 @@ public interface ContractService {
 
     Contract cancelContract(int contractId);
 
-    // Checks out a student from their currently active room contract
     Contract cancelActiveContractByStudent(String studentId);
 
     Contract expireContract(int contractId);

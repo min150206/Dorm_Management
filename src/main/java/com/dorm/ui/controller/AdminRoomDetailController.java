@@ -1,7 +1,6 @@
 package com.dorm.ui.controller;
 
 import com.dorm.exception.ServiceException;
-
 import com.dorm.model.Contract;
 import com.dorm.model.Invoice;
 import com.dorm.model.Request;
@@ -11,7 +10,6 @@ import com.dorm.model.Student;
 import com.dorm.model.enums.ContractStatus;
 import com.dorm.model.enums.RequestStatus;
 import com.dorm.model.enums.RoomStatus;
-
 import com.dorm.service.ContractService;
 import com.dorm.service.InvoiceService;
 import com.dorm.service.RequestService;
@@ -22,7 +20,6 @@ import com.dorm.service.impl.InvoiceServiceImpl;
 import com.dorm.service.impl.RequestServiceImpl;
 import com.dorm.service.impl.RoomServiceImpl;
 import com.dorm.service.impl.StudentServiceImpl;
-
 import com.dorm.util.Session;
 
 import javafx.beans.property.SimpleStringProperty;
@@ -54,6 +51,8 @@ public class AdminRoomDetailController implements Refreshable {
     @FXML private ComboBox<RoomStatus> roomStatusCombo;
     @FXML private Button saveRoomStatusBtn;
 
+    @FXML private ComboBox<Room> moveTargetRoomCombo;
+    @FXML private Button moveResidentBtn;
     @FXML private Button kickResidentBtn;
     @FXML private TableView<Student> residentsTable;
     @FXML private TableColumn<Student, String> colResStudentId;
@@ -115,11 +114,23 @@ public class AdminRoomDetailController implements Refreshable {
         unassignedStudentCombo.setConverter(new StringConverter<>() {
             @Override
             public String toString(Student s) {
-                return s == null ? "" : s.getStudentId() + " - " + s.getFullName();
+                return s == null ? "" : s.getStudentId() + " - " + s.getFullName() + " (" + s.getGender() + ")";
             }
 
             @Override
             public Student fromString(String s) {
+                return null;
+            }
+        });
+
+        moveTargetRoomCombo.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Room r) {
+                return r == null ? "" : "Dorm " + r.getBuilding() + " - " + r.getRoomNumber();
+            }
+
+            @Override
+            public Room fromString(String s) {
                 return null;
             }
         });
@@ -151,7 +162,8 @@ public class AdminRoomDetailController implements Refreshable {
         });
 
         colRoomIssueStudent.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStudentId()));
-        colRoomIssueTitle.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getTitle()));
+        colRoomIssueTitle.setCellValueFactory(c -> new SimpleStringProperty(
+                "[" + c.getValue().getRequestType() + "] " + c.getValue().getTitle()));
         colRoomIssueStatus.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getRequestStatus().name()));
         UiFormat.applyRequestStatusCell(colRoomIssueStatus);
 
@@ -190,11 +202,11 @@ public class AdminRoomDetailController implements Refreshable {
             if (rtOpt.isPresent()) {
                 RoomType rt = rtOpt.get();
                 detailRoomSubLabel.setText("Type: " + rt.getTypeName()
+                        + "  |  Gender: " + currentRoom.getRoomGender()
                         + "  |  Occupancy: " + currentRoom.getCurrentOccupancy() + " / " + rt.getCapacity()
                         + "  |  Price: " + UiFormat.money(rt.getPrice()) + " VND");
             }
 
-            // Contracts & residents for this room
             activeContractByStudent.clear();
             studentIdByContractId.clear();
             List<Contract> roomContracts = contractService.getContractsByRoom(roomId);
@@ -211,7 +223,26 @@ public class AdminRoomDetailController implements Refreshable {
             }
 
             residentsTable.setItems(FXCollections.observableArrayList(studentService.getResidentsOfRoom(roomId)));
-            unassignedStudentCombo.setItems(FXCollections.observableArrayList(studentService.getStudentsWithoutRoom()));
+
+            List<Student> eligibleUnassigned = new ArrayList<>();
+            for (Student s : studentService.getStudentsWithoutRoom()) {
+                if (s.getGender() == currentRoom.getRoomGender()) {
+                    eligibleUnassigned.add(s);
+                }
+            }
+            unassignedStudentCombo.setItems(FXCollections.observableArrayList(eligibleUnassigned));
+
+            List<Room> moveTargets = new ArrayList<>();
+            for (Room r : roomService.getAvailableRoomsByGender(currentRoom.getRoomGender())) {
+                if (!r.getId().equals(roomId)) {
+                    moveTargets.add(r);
+                }
+            }
+            moveTargetRoomCombo.setItems(FXCollections.observableArrayList(moveTargets));
+            if (!moveTargets.isEmpty()) {
+                moveTargetRoomCombo.getSelectionModel().selectFirst();
+            }
+
             billResidentContractCombo.setItems(FXCollections.observableArrayList(activeContracts));
             if (!activeContracts.isEmpty()) {
                 billResidentContractCombo.getSelectionModel().selectFirst();
@@ -256,7 +287,7 @@ public class AdminRoomDetailController implements Refreshable {
         LocalDate end = contractEndPicker.getValue();
         if (selected == null || start == null || end == null) {
             residentActionStatusLabel.setStyle("-fx-text-fill: #C62828;");
-            residentActionStatusLabel.setText("Select a student, start date, and end date.");
+            residentActionStatusLabel.setText("Select an unassigned student, start date, and end date.");
             return;
         }
         try {
@@ -271,17 +302,42 @@ public class AdminRoomDetailController implements Refreshable {
     }
 
     @FXML
+    private void handleMoveResident() {
+        Student selected = residentsTable.getSelectionModel().getSelectedItem();
+        Room targetRoom = moveTargetRoomCombo.getValue();
+        if (selected == null || targetRoom == null) {
+            residentActionStatusLabel.setStyle("-fx-text-fill: #C62828;");
+            residentActionStatusLabel.setText("Select a resident and a target available room to move.");
+            return;
+        }
+        Contract current = activeContractByStudent.get(selected.getStudentId());
+        Date endDate = current != null && current.getEndDate().toLocalDate().isAfter(LocalDate.now())
+                ? current.getEndDate()
+                : Date.valueOf(LocalDate.now().plusMonths(6));
+        try {
+            contractService.moveStudent(selected.getStudentId(), targetRoom.getId(), endDate);
+            residentActionStatusLabel.setStyle("-fx-text-fill: #2E7D32;");
+            residentActionStatusLabel.setText("Moved " + selected.getFullName()
+                    + " to Dorm " + targetRoom.getBuilding() + "-" + targetRoom.getRoomNumber() + ".");
+            refresh();
+        } catch (ServiceException e) {
+            residentActionStatusLabel.setStyle("-fx-text-fill: #C62828;");
+            residentActionStatusLabel.setText(e.getMessage());
+        }
+    }
+
+    @FXML
     private void handleKickResident() {
         Student selected = residentsTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
             residentActionStatusLabel.setStyle("-fx-text-fill: #C62828;");
-            residentActionStatusLabel.setText("Select a resident in the table to remove.");
+            residentActionStatusLabel.setText("Select a resident in the table to check out.");
             return;
         }
         try {
             contractService.cancelActiveContractByStudent(selected.getStudentId());
             residentActionStatusLabel.setStyle("-fx-text-fill: #2E7D32;");
-            residentActionStatusLabel.setText("Removed " + selected.getFullName() + " from room.");
+            residentActionStatusLabel.setText("Checked out " + selected.getFullName() + ".");
             refresh();
         } catch (ServiceException e) {
             residentActionStatusLabel.setStyle("-fx-text-fill: #C62828;");
@@ -302,7 +358,7 @@ public class AdminRoomDetailController implements Refreshable {
     private void updateSelectedIssueStatus(RequestStatus targetStatus) {
         Request selected = roomIssuesTable.getSelectionModel().getSelectedItem();
         if (selected == null) {
-            new Alert(Alert.AlertType.INFORMATION, "Select an issue first.").showAndWait();
+            new Alert(Alert.AlertType.INFORMATION, "Select a request first.").showAndWait();
             return;
         }
         try {
@@ -321,7 +377,7 @@ public class AdminRoomDetailController implements Refreshable {
             return;
         }
         try {
-            invoiceService.payInvoice(selected.getId());
+            invoiceService.confirmPayment(selected.getId());
             refresh();
         } catch (ServiceException e) {
             new Alert(Alert.AlertType.ERROR, e.getMessage()).showAndWait();

@@ -8,11 +8,11 @@ import java.util.Optional;
 
 public interface AccountDAO extends GenericDAO<Account, Integer> {
 
-    Optional<Account> findByEmail(String email) throws SQLException;
+    Optional<Account> findByUsername(String username) throws SQLException;
 
     List<Account> findByRole(Role role) throws SQLException;
 
-    Optional<Account> findByEmailAndPassword(String email, String password) throws SQLException;
+    boolean usernameExists(String username) throws SQLException;
 
-    boolean emailExists(String email) throws SQLException;
+    boolean updateActiveStatus(int accountId, boolean active) throws SQLException;
 }

@@ -1,18 +1,22 @@
 package com.dorm.service.impl;
 
+import com.dorm.dao.AccountDAO;
 import com.dorm.dao.ContractDAO;
 import com.dorm.dao.RoomDAO;
 import com.dorm.dao.RoomTypeDAO;
 import com.dorm.dao.StudentDAO;
+import com.dorm.dao.impl.AccountDAOImpl;
 import com.dorm.dao.impl.ContractDAOImpl;
 import com.dorm.dao.impl.RoomDAOImpl;
 import com.dorm.dao.impl.RoomTypeDAOImpl;
 import com.dorm.dao.impl.StudentDAOImpl;
 import com.dorm.db.TransactionManager;
 import com.dorm.exception.ServiceException;
+import com.dorm.model.Account;
 import com.dorm.model.Contract;
 import com.dorm.model.Room;
 import com.dorm.model.RoomType;
+import com.dorm.model.Student;
 import com.dorm.model.enums.ContractStatus;
 import com.dorm.model.enums.RoomStatus;
 import com.dorm.service.ContractService;
@@ -31,22 +35,58 @@ public class ContractServiceImpl implements ContractService {
     private final RoomDAO roomDao;
     private final RoomTypeDAO roomTypeDao;
     private final StudentDAO studentDao;
+    private final AccountDAO accountDao;
 
     public ContractServiceImpl() {
-        this(new ContractDAOImpl(), new RoomDAOImpl(), new RoomTypeDAOImpl(), new StudentDAOImpl());
+        this(new ContractDAOImpl(), new RoomDAOImpl(), new RoomTypeDAOImpl(), new StudentDAOImpl(), new AccountDAOImpl());
     }
 
-    public ContractServiceImpl(ContractDAO contractDao, RoomDAO roomDao, RoomTypeDAO roomTypeDao, StudentDAO studentDao) {
+    public ContractServiceImpl(ContractDAO contractDao, RoomDAO roomDao, RoomTypeDAO roomTypeDao,
+                               StudentDAO studentDao, AccountDAO accountDao) {
         this.contractDao = contractDao;
         this.roomDao = roomDao;
         this.roomTypeDao = roomTypeDao;
         this.studentDao = studentDao;
+        this.accountDao = accountDao;
     }
 
     @Override
     public Contract createContract(String studentId, int roomId, Date start, Date end) {
-        Session.requireManager();
-        String validStudentId = ValidationUtils.requireText(studentId, "Student ID", 10);
+        Session.requireAdmin();
+        String validStudentId = ValidationUtils.requireStudentId(studentId);
+        validateDates(start, end);
+
+        return TransactionManager.execute(() -> {
+            Student student = loadEligibleStudent(validStudentId);
+            if (!contractDao.findActiveByStudentId(validStudentId).isEmpty()) {
+                throw new ServiceException("Student already has an active contract.");
+            }
+            return allocateRoom(student, roomId, start, end);
+        });
+    }
+
+    @Override
+    public Contract moveStudent(String studentId, int newRoomId, Date newEndDate) {
+        Session.requireAdmin();
+        String validStudentId = ValidationUtils.requireStudentId(studentId);
+        Date today = Date.valueOf(LocalDate.now());
+        validateDates(today, newEndDate);
+
+        return TransactionManager.execute(() -> {
+            Student student = loadEligibleStudent(validStudentId);
+            Contract current = contractDao.findActiveByStudentId(validStudentId).stream()
+                    .findFirst()
+                    .orElseThrow(() -> new ServiceException("Student does not have an active contract to move from."));
+            if (current.getRoomId() == newRoomId) {
+                throw new ServiceException("Student is already assigned to this room.");
+            }
+
+            releaseRoomSeat(current, ContractStatus.TERMINATED);
+            return allocateRoom(student, newRoomId, today, newEndDate);
+        });
+    }
+
+    private void validateDates(Date start, Date end) {
         if (start == null || end == null) {
             throw new ServiceException("Start date and end date are required.");
         }
@@ -54,35 +94,57 @@ public class ContractServiceImpl implements ContractService {
         LocalDate endLocal = end.toLocalDate();
         LocalDate today = LocalDate.now();
         if (!endLocal.isAfter(startLocal) || endLocal.isBefore(today)) {
-            throw new ServiceException("End date must follow start date and cannot be in the past.");
+            throw new ServiceException("End date must be after start date and cannot be in the past.");
         }
-        if (startLocal.isAfter(today)) {
-            throw new ServiceException("Immediate allocation only; start date cannot be in the future.");
+    }
+
+    private Student loadEligibleStudent(String studentId) throws SQLException {
+        Student student = studentDao.findById(studentId)
+                .orElseThrow(() -> new ServiceException("Student record not found."));
+        if (student.getAccountId() != null) {
+            Optional<Account> acc = accountDao.findById(student.getAccountId());
+            if (acc.isPresent() && !acc.get().isActive()) {
+                throw new ServiceException("Student's dorm account is deactivated.");
+            }
+        }
+        return student;
+    }
+
+    private Contract allocateRoom(Student student, int roomId, Date start, Date end) throws SQLException {
+        Room room = roomDao.findById(roomId)
+                .orElseThrow(() -> new ServiceException("Room not found."));
+        RoomType roomType = roomTypeDao.findById(room.getRoomTypeId())
+                .orElseThrow(() -> new ServiceException("Room type not found."));
+
+        if (student.getGender() != room.getRoomGender()) {
+            throw new ServiceException("Room gender (" + room.getRoomGender()
+                    + ") does not match student gender (" + student.getGender() + ").");
+        }
+        if (room.getRoomStatus() == RoomStatus.MAINTENANCE || room.getCurrentOccupancy() >= roomType.getCapacity()) {
+            throw new ServiceException("Room is full or currently under maintenance.");
         }
 
-        return TransactionManager.execute(() -> {
-            if (!studentDao.existsById(validStudentId)) {
-                throw new ServiceException("Student record not found.");
-            }
-            if (!contractDao.findActiveByStudentId(validStudentId).isEmpty()) {
-                throw new ServiceException("Student already has an active contract.");
-            }
+        Contract contract = contractDao.save(new Contract(null, student.getStudentId(), roomId, start, end, ContractStatus.ACTIVE));
+        room.setCurrentOccupancy(room.getCurrentOccupancy() + 1);
+        room.setRoomStatus(room.getCurrentOccupancy() >= roomType.getCapacity() ? RoomStatus.FULL : RoomStatus.AVAILABLE);
+        roomDao.update(room);
+        return contract;
+    }
 
-            Room room = roomDao.findById(roomId)
-                    .orElseThrow(() -> new ServiceException("Room not found."));
-            RoomType roomType = roomTypeDao.findById(room.getRoomTypeId())
-                    .orElseThrow(() -> new ServiceException("Room type not found."));
+    private void releaseRoomSeat(Contract contract, ContractStatus status) throws SQLException {
+        Room room = roomDao.findById(contract.getRoomId())
+                .orElseThrow(() -> new ServiceException("Associated room not found."));
+        RoomType roomType = roomTypeDao.findById(room.getRoomTypeId())
+                .orElseThrow(() -> new ServiceException("Room type not found."));
 
-            if (room.getRoomStatus() == RoomStatus.MAINTENANCE || room.getCurrentOccupancy() >= roomType.getCapacity()) {
-                throw new ServiceException("Room is full or currently under maintenance.");
-            }
+        contract.setContractStatus(status);
+        contractDao.update(contract);
 
-            Contract contract = contractDao.save(new Contract(null, validStudentId, roomId, start, end, ContractStatus.ACTIVE));
-            room.setCurrentOccupancy(room.getCurrentOccupancy() + 1);
+        room.setCurrentOccupancy(Math.max(0, room.getCurrentOccupancy() - 1));
+        if (room.getRoomStatus() != RoomStatus.MAINTENANCE) {
             room.setRoomStatus(room.getCurrentOccupancy() >= roomType.getCapacity() ? RoomStatus.FULL : RoomStatus.AVAILABLE);
-            roomDao.update(room);
-            return contract;
-        });
+        }
+        roomDao.update(room);
     }
 
     @Override
@@ -154,7 +216,7 @@ public class ContractServiceImpl implements ContractService {
 
     @Override
     public Contract cancelActiveContractByStudent(String studentId) {
-        Session.requireManager();
+        Session.requireAdmin();
         try {
             Contract active = contractDao.findActiveByStudentId(studentId).stream()
                     .findFirst()
@@ -171,36 +233,24 @@ public class ContractServiceImpl implements ContractService {
     }
 
     private Contract terminateContract(int id, ContractStatus status) {
-        Session.requireManager();
+        Session.requireAdmin();
         return TransactionManager.execute(() -> {
             Contract contract = contractDao.findById(id)
                     .orElseThrow(() -> new ServiceException("Contract not found."));
-
             if (contract.getContractStatus() != ContractStatus.ACTIVE) {
                 return contract;
             }
             if (status == ContractStatus.EXPIRED && !contract.getEndDate().toLocalDate().isBefore(LocalDate.now())) {
                 throw new ServiceException("Contract has not passed its expiration date.");
             }
-
-            Room room = roomDao.findById(contract.getRoomId())
-                    .orElseThrow(() -> new ServiceException("Associated room not found."));
-
-            contract.setContractStatus(status);
-            contractDao.update(contract);
-
-            room.setCurrentOccupancy(Math.max(0, room.getCurrentOccupancy() - 1));
-            if (room.getRoomStatus() != RoomStatus.MAINTENANCE) {
-                room.setRoomStatus(RoomStatus.AVAILABLE);
-            }
-            roomDao.update(room);
+            releaseRoomSeat(contract, status);
             return contract;
         });
     }
 
     @Override
     public int expireOldContracts() {
-        Session.requireManager();
+        Session.requireAdmin();
         try {
             int count = 0;
             for (Contract c : contractDao.findActiveContracts()) {

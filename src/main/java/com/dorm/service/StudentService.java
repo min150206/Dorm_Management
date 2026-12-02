@@ -15,13 +15,12 @@ public interface StudentService {
 
     List<Student> getStudentsByGender(Gender gender);
 
-    Student updateStudent(Student student);
+    // Synced students who have not yet been issued a dorm account
+    List<Student> getStudentsWithoutAccount();
 
-    boolean deleteStudent(String studentId);
-
-    // Students registered but not living in any room (Admin)
+    // Students without an ACTIVE contract
     List<Student> getStudentsWithoutRoom();
 
-    // People currently living in a room (Admin, or a student who lives there)
+    // Active residents currently living in a room
     List<Student> getResidentsOfRoom(int roomId);
 }

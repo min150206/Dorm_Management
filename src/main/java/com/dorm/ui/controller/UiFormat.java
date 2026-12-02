@@ -11,7 +11,6 @@ import java.text.NumberFormat;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-// formatting and cell color helpers shared by ui controller
 public class UiFormat {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -27,7 +26,6 @@ public class UiFormat {
         return ts.toLocalDateTime().format(TIME_FMT);
     }
 
-    // Colors RESOLVED in green and PENDING / PROCESSING in red
     public static <T> void applyRequestStatusCell(TableColumn<T, String> column) {
         column.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -40,6 +38,8 @@ public class UiFormat {
                     setText(item);
                     if (RequestStatus.RESOLVED.name().equals(item)) {
                         setStyle("-fx-text-fill: #2E7D32; -fx-font-weight: bold;");
+                    } else if (RequestStatus.PROCESSING.name().equals(item)) {
+                        setStyle("-fx-text-fill: #EF6C00; -fx-font-weight: bold;");
                     } else {
                         setStyle("-fx-text-fill: #C62828; -fx-font-weight: bold;");
                     }
@@ -48,7 +48,6 @@ public class UiFormat {
         });
     }
 
-    // Colors PAID in green and UNPAID in red
     public static <T> void applyInvoiceStatusCell(TableColumn<T, String> column) {
         column.setCellFactory(col -> new TableCell<>() {
             @Override
@@ -58,10 +57,14 @@ public class UiFormat {
                     setText(null);
                     setStyle("");
                 } else {
-                    setText(item);
                     if (InvoiceStatus.PAID.name().equals(item)) {
+                        setText(item);
                         setStyle("-fx-text-fill: #2E7D32; -fx-font-weight: bold;");
+                    } else if (InvoiceStatus.PENDING_CONFIRMATION.name().equals(item)) {
+                        setText("PENDING CONFIRM");
+                        setStyle("-fx-text-fill: #EF6C00; -fx-font-weight: bold;");
                     } else {
+                        setText(item);
                         setStyle("-fx-text-fill: #C62828; -fx-font-weight: bold;");
                     }
                 }

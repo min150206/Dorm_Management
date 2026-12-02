@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane prefHeight="660.0" prefWidth="1060.0" stylesheets="@dorm.css"
-            xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.dorm.ui.controller.StudentLayoutController">
 
     <!-- Shared Left Sidebar for Student -->

@@ -1,14 +1,13 @@
 package com.dorm.ui.controller;
 
 import com.dorm.exception.ServiceException;
-
 import com.dorm.model.Account;
 import com.dorm.model.Contract;
 import com.dorm.model.Request;
 import com.dorm.model.Room;
 import com.dorm.model.Student;
 import com.dorm.model.enums.RequestStatus;
-
+import com.dorm.model.enums.RequestType;
 import com.dorm.service.AuthService;
 import com.dorm.service.ContractService;
 import com.dorm.service.RequestService;
@@ -17,7 +16,6 @@ import com.dorm.service.impl.AuthServiceImpl;
 import com.dorm.service.impl.ContractServiceImpl;
 import com.dorm.service.impl.RequestServiceImpl;
 import com.dorm.service.impl.RoomServiceImpl;
-
 import com.dorm.util.Session;
 
 import javafx.beans.property.SimpleStringProperty;
@@ -38,6 +36,7 @@ import java.util.Optional;
 public class StudentIssueController implements Refreshable {
 
     @FXML private Label currentRoomHintLabel;
+    @FXML private ComboBox<RequestType> requestTypeCombo;
     @FXML private TextField issueTitleInput;
     @FXML private TextArea issueDescriptionInput;
     @FXML private Label submitStatusLabel;
@@ -45,6 +44,7 @@ public class StudentIssueController implements Refreshable {
 
     @FXML private ComboBox<String> issueStatusFilterCombo;
     @FXML private TableView<Request> roomIssuesTable;
+    @FXML private TableColumn<Request, String> colReqType;
     @FXML private TableColumn<Request, String> colReqTitle;
     @FXML private TableColumn<Request, String> colReqDescription;
     @FXML private TableColumn<Request, String> colReqTime;
@@ -57,19 +57,24 @@ public class StudentIssueController implements Refreshable {
 
     private String currentStudentId;
     private Integer currentRoomId;
-    private List<Request> allRoomRequests = new ArrayList<>();
+    private List<Request> myRequests = new ArrayList<>();
 
     @FXML
     public void initialize() {
+        requestTypeCombo.setItems(FXCollections.observableArrayList(RequestType.values()));
+        requestTypeCombo.getSelectionModel().selectFirst();
+
         issueStatusFilterCombo.setItems(FXCollections.observableArrayList(
                 "All Statuses",
-                RequestStatus.RESOLVED.name(),
                 RequestStatus.PENDING.name(),
-                RequestStatus.PROCESSING.name()
+                RequestStatus.PROCESSING.name(),
+                RequestStatus.RESOLVED.name(),
+                RequestStatus.REJECTED.name()
         ));
         issueStatusFilterCombo.getSelectionModel().selectFirst();
         issueStatusFilterCombo.setOnAction(e -> applyFilter());
 
+        colReqType.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getRequestType().name()));
         colReqTitle.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getTitle()));
         colReqDescription.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getDescription()));
         colReqTime.setCellValueFactory(cell -> new SimpleStringProperty(UiFormat.timestamp(cell.getValue().getRequestedTime())));
@@ -97,16 +102,14 @@ public class StudentIssueController implements Refreshable {
                 currentRoomId = null;
                 currentRoomHintLabel.setText("You do not have an active room yet.");
                 submitIssueBtn.setDisable(true);
-                roomIssuesTable.setItems(FXCollections.emptyObservableList());
-                return;
+            } else {
+                currentRoomId = contractOpt.get().getRoomId();
+                submitIssueBtn.setDisable(false);
+                Optional<Room> roomOpt = roomService.getRoomById(currentRoomId);
+                roomOpt.ifPresent(r -> currentRoomHintLabel.setText("Room: Dorm " + r.getBuilding() + " - " + r.getRoomNumber()));
             }
 
-            currentRoomId = contractOpt.get().getRoomId();
-            submitIssueBtn.setDisable(false);
-            Optional<Room> roomOpt = roomService.getRoomById(currentRoomId);
-            roomOpt.ifPresent(r -> currentRoomHintLabel.setText("Room: Dorm " + r.getBuilding() + " - " + r.getRoomNumber()));
-
-            allRoomRequests = requestService.getRequestsByRoom(currentRoomId);
+            myRequests = requestService.getRequestsByStudent(currentStudentId);
             applyFilter();
         } catch (ServiceException e) {
             submitStatusLabel.setStyle("-fx-text-fill: #C62828;");
@@ -117,11 +120,11 @@ public class StudentIssueController implements Refreshable {
     private void applyFilter() {
         String filter = issueStatusFilterCombo.getValue();
         if (filter == null || "All Statuses".equals(filter)) {
-            roomIssuesTable.setItems(FXCollections.observableArrayList(allRoomRequests));
+            roomIssuesTable.setItems(FXCollections.observableArrayList(myRequests));
             return;
         }
         List<Request> filtered = new ArrayList<>();
-        for (Request r : allRoomRequests) {
+        for (Request r : myRequests) {
             if (r.getRequestStatus().name().equals(filter)) {
                 filtered.add(r);
             }
@@ -141,13 +144,14 @@ public class StudentIssueController implements Refreshable {
             requestService.submitRequest(
                     currentStudentId,
                     currentRoomId,
+                    requestTypeCombo.getValue(),
                     issueTitleInput.getText(),
                     issueDescriptionInput.getText()
             );
             issueTitleInput.clear();
             issueDescriptionInput.clear();
             submitStatusLabel.setStyle("-fx-text-fill: #2E7D32;");
-            submitStatusLabel.setText("Issue submitted successfully.");
+            submitStatusLabel.setText("Request submitted successfully.");
             refresh();
         } catch (ServiceException e) {
             submitStatusLabel.setStyle("-fx-text-fill: #C62828;");

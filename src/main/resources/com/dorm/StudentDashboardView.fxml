@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox prefHeight="560.0" prefWidth="820.0" spacing="16.0" styleClass="content-pane"
-      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dorm.ui.controller.StudentDashboardController">
 
     <!-- Top Wide Card: Student Profile Information -->

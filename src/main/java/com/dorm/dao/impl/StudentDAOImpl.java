@@ -31,6 +31,7 @@ public class StudentDAOImpl extends AbstractDAO<Student, String> implements Stud
         return new Student(
                 rs.getString("student_id"),
                 accountId,
+                rs.getString("email"),
                 rs.getString("full_name"),
                 rs.getString("phone"),
                 genderStr != null ? Gender.fromString(genderStr) : null
@@ -39,13 +40,13 @@ public class StudentDAOImpl extends AbstractDAO<Student, String> implements Stud
 
     @Override
     protected String getInsertSQL() {
-        return "INSERT INTO student (student_id, account_id, full_name, phone, gender) "
-             + "VALUES (?, ?, ?, ?, ?)";
+        return "INSERT INTO student (student_id, account_id, email, full_name, phone, gender) "
+             + "VALUES (?, ?, ?, ?, ?, ?)";
     }
 
     @Override
     protected String getUpdateSQL() {
-        return "UPDATE student SET account_id = ?, full_name = ?, phone = ?, gender = ? "
+        return "UPDATE student SET account_id = ?, email = ?, full_name = ?, phone = ?, gender = ? "
              + "WHERE student_id = ?";
     }
 
@@ -57,9 +58,10 @@ public class StudentDAOImpl extends AbstractDAO<Student, String> implements Stud
         } else {
             ps.setNull(2, Types.INTEGER);
         }
-        ps.setString(3, entity.getFullName());
-        ps.setString(4, entity.getPhone());
-        ps.setString(5, entity.getGender() != null ? entity.getGender().name() : null);
+        ps.setString(3, entity.getEmail());
+        ps.setString(4, entity.getFullName());
+        ps.setString(5, entity.getPhone());
+        ps.setString(6, entity.getGender() != null ? entity.getGender().name() : null);
     }
 
     @Override
@@ -69,10 +71,11 @@ public class StudentDAOImpl extends AbstractDAO<Student, String> implements Stud
         } else {
             ps.setNull(1, Types.INTEGER);
         }
-        ps.setString(2, entity.getFullName());
-        ps.setString(3, entity.getPhone());
-        ps.setString(4, entity.getGender() != null ? entity.getGender().name() : null);
-        ps.setString(5, entity.getStudentId());
+        ps.setString(2, entity.getEmail());
+        ps.setString(3, entity.getFullName());
+        ps.setString(4, entity.getPhone());
+        ps.setString(5, entity.getGender() != null ? entity.getGender().name() : null);
+        ps.setString(6, entity.getStudentId());
     }
 
     // student_id is a manual VARCHAR primary key, no auto-generated keys to fetch
@@ -92,14 +95,24 @@ public class StudentDAOImpl extends AbstractDAO<Student, String> implements Stud
     }
 
     @Override
+    public Optional<Student> findByEmail(String email) throws SQLException {
+        return querySingle("SELECT * FROM student WHERE email = ?", email);
+    }
+
+    @Override
+    public boolean emailExists(String email) throws SQLException {
+        return findByEmail(email).isPresent();
+    }
+
+    @Override
     public List<Student> searchByName(String keyword) throws SQLException {
         String pattern = "%" + keyword.toLowerCase() + "%";
-        return queryList("SELECT * FROM student WHERE LOWER(full_name) LIKE ?", pattern);
+        return queryList("SELECT * FROM student WHERE LOWER(full_name) LIKE ? ORDER BY student_id", pattern);
     }
 
     @Override
     public List<Student> findByGender(Gender gender) throws SQLException {
-        return queryList("SELECT * FROM student WHERE gender = ?", gender.name());
+        return queryList("SELECT * FROM student WHERE gender = ? ORDER BY student_id", gender.name());
     }
 
     @Override
@@ -108,11 +121,16 @@ public class StudentDAOImpl extends AbstractDAO<Student, String> implements Stud
     }
 
     @Override
+    public List<Student> findWithoutAccount() throws SQLException {
+        return queryList("SELECT * FROM student WHERE account_id IS NULL ORDER BY student_id");
+    }
+
+    @Override
     public List<Student> findWithoutActiveContract() throws SQLException {
         return queryList(
             "SELECT s.* FROM student s WHERE NOT EXISTS ("
           + "SELECT 1 FROM contract c WHERE c.student_id = s.student_id AND c.contract_status = 'ACTIVE') "
-          + "ORDER BY s.full_name"
+          + "ORDER BY s.student_id"
         );
     }
 

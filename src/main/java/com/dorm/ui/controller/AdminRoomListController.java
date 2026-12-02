@@ -1,14 +1,13 @@
 package com.dorm.ui.controller;
 
 import com.dorm.exception.ServiceException;
-
 import com.dorm.model.Contract;
 import com.dorm.model.Invoice;
 import com.dorm.model.Room;
 import com.dorm.model.RoomType;
+import com.dorm.model.enums.Gender;
 import com.dorm.model.enums.InvoiceStatus;
 import com.dorm.model.enums.RoomStatus;
-
 import com.dorm.service.ContractService;
 import com.dorm.service.InvoiceService;
 import com.dorm.service.RequestService;
@@ -49,6 +48,7 @@ public class AdminRoomListController implements Refreshable {
     @FXML private Button openRoomDetailBtn;
     @FXML private TextField newBuildingInput;
     @FXML private TextField newRoomNumberInput;
+    @FXML private ComboBox<Gender> newRoomGenderCombo;
     @FXML private ComboBox<RoomType> newRoomTypeCombo;
     @FXML private Button addRoomBtn;
     @FXML private ComboBox<String> statusFilterCombo;
@@ -56,6 +56,7 @@ public class AdminRoomListController implements Refreshable {
     @FXML private TableView<Room> roomsTable;
     @FXML private TableColumn<Room, String> colBuilding;
     @FXML private TableColumn<Room, String> colRoomNumber;
+    @FXML private TableColumn<Room, String> colRoomGender;
     @FXML private TableColumn<Room, String> colRoomType;
     @FXML private TableColumn<Room, String> colOccupancy;
     @FXML private TableColumn<Room, String> colPaymentRatio;
@@ -88,6 +89,9 @@ public class AdminRoomListController implements Refreshable {
 
     @FXML
     public void initialize() {
+        newRoomGenderCombo.setItems(FXCollections.observableArrayList(Gender.values()));
+        newRoomGenderCombo.getSelectionModel().selectFirst();
+
         statusFilterCombo.setItems(FXCollections.observableArrayList(
                 "All Statuses",
                 RoomStatus.AVAILABLE.name(),
@@ -114,6 +118,8 @@ public class AdminRoomListController implements Refreshable {
 
         colBuilding.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getBuilding()));
         colRoomNumber.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getRoomNumber()));
+        colRoomGender.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().getRoomGender() != null ? c.getValue().getRoomGender().name() : "-"));
         colRoomType.setCellValueFactory(c -> {
             RoomType rt = roomTypeMap.get(c.getValue().getRoomTypeId());
             return new SimpleStringProperty(rt != null ? rt.getTypeName() : "-");
@@ -268,12 +274,13 @@ public class AdminRoomListController implements Refreshable {
     @FXML
     private void handleAddRoom() {
         RoomType selectedType = newRoomTypeCombo.getValue();
-        if (selectedType == null) {
-            new Alert(Alert.AlertType.WARNING, "Please select a room type.").showAndWait();
+        Gender selectedGender = newRoomGenderCombo.getValue();
+        if (selectedType == null || selectedGender == null) {
+            new Alert(Alert.AlertType.WARNING, "Please select both room type and room gender.").showAndWait();
             return;
         }
         try {
-            roomService.addRoom(selectedType.getId(), newRoomNumberInput.getText(), newBuildingInput.getText());
+            roomService.addRoom(selectedType.getId(), newRoomNumberInput.getText(), newBuildingInput.getText(), selectedGender);
             newRoomNumberInput.clear();
             refresh();
         } catch (ServiceException e) {

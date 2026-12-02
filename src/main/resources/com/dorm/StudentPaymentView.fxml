@@ -11,7 +11,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <HBox prefHeight="560.0" prefWidth="820.0" spacing="16.0" styleClass="content-pane"
-      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dorm.ui.controller.StudentPaymentController">
 
     <!-- Left Card: Unpaid Invoices + Direct "Pay" Action -->
@@ -30,10 +30,11 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colUnpaidId" maxWidth="70.0" minWidth="55.0" prefWidth="60.0" text="ID" />
+                <TableColumn fx:id="colUnpaidId" maxWidth="60.0" minWidth="48.0" prefWidth="52.0" text="ID" />
                 <TableColumn fx:id="colUnpaidTitle" text="Invoice Title" />
-                <TableColumn fx:id="colUnpaidFee" maxWidth="125.0" minWidth="95.0" prefWidth="110.0" text="Amount (VND)" />
-                <TableColumn fx:id="colUnpaidAction" maxWidth="105.0" minWidth="90.0" prefWidth="95.0" text="Action" />
+                <TableColumn fx:id="colUnpaidFee" maxWidth="110.0" minWidth="85.0" prefWidth="100.0" text="Amount (VND)" />
+                <TableColumn fx:id="colUnpaidStatus" maxWidth="160.0" minWidth="120.0" prefWidth="135.0" text="Status" />
+                <TableColumn fx:id="colUnpaidAction" maxWidth="110.0" minWidth="95.0" prefWidth="105.0" text="Action" />
             </columns>
         </TableView>
 
@@ -43,7 +44,7 @@
             <Label fx:id="totalUnpaidAmountLabel" style="-fx-font-weight: bold;" text="Total Due: 0 VND" />
             <Region HBox.hgrow="ALWAYS" />
             <Label fx:id="paymentStatusLabel" />
-            <Button fx:id="paySelectedInvoiceBtn" onAction="#handlePaySelected" styleClass="btn-dark" text="Pay Selected" />
+            <Button fx:id="paySelectedInvoiceBtn" onAction="#handlePaySelected" styleClass="btn-dark" text="Report Paid" />
         </HBox>
     </VBox>
 

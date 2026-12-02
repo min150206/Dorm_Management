@@ -2,6 +2,7 @@ package com.dorm.ui.controller;
 
 import com.dorm.App;
 import com.dorm.model.Account;
+import com.dorm.model.enums.Role;
 import com.dorm.util.Session;
 
 import javafx.fxml.FXML;
@@ -35,13 +36,26 @@ public class AdminLayoutController {
     @FXML
     public void initialize() {
         Account acc = Session.getAccount();
-        if (acc != null) {
-            currentUserLabel.setText(acc.getEmail());
-            sidebarRoleBadge.setText(acc.getRole().name() + " PORTAL");
+        if (acc == null) {
+            return;
         }
-        if (acc != null) {
+        currentUserLabel.setText(acc.getUsername());
+        sidebarRoleBadge.setText(acc.getRole().name() + " PORTAL");
+
+        if (acc.getRole() == Role.STAFF) {
+            hideButton(navDashboardBtn);
+            hideButton(navRoomsBtn);
+            hideButton(navPaymentsBtn);
+            hideButton(navStudentsBtn);
+            showIssues();
+        } else {
             showDashboard();
         }
+    }
+
+    private void hideButton(Button button) {
+        button.setVisible(false);
+        button.setManaged(false);
     }
 
     @FXML
@@ -69,7 +83,7 @@ public class AdminLayoutController {
     @FXML
     public void showIssues() {
         setActiveButton(navIssuesBtn);
-        pageTitleLabel.setText("Room Issues");
+        pageTitleLabel.setText(Session.getAccount().getRole() == Role.STAFF ? "Repair Requests" : "Requests & Issues");
         AdminIssueController ctrl = loadView("AdminIssueView");
         if (ctrl != null) {
             ctrl.setLayoutController(this);
@@ -91,15 +105,17 @@ public class AdminLayoutController {
     @FXML
     public void showStudents() {
         setActiveButton(navStudentsBtn);
-        pageTitleLabel.setText("Unassigned Students & Registration");
+        pageTitleLabel.setText("Students & Dorm Accounts");
         AdminStudentController ctrl = loadView("AdminStudentView");
         if (ctrl != null) {
             ctrl.refresh();
         }
     }
 
-    // Shared room detail screen reachable from Dashboard, Rooms, Issues, or Payments
     public void openRoomDetail(int roomId, Runnable backAction) {
+        if (Session.getAccount() != null && Session.getAccount().getRole() == Role.STAFF) {
+            return;
+        }
         pageTitleLabel.setText("Room Detail");
         AdminRoomDetailController ctrl = loadView("AdminRoomDetailView");
         if (ctrl != null) {

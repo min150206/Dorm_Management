@@ -68,17 +68,27 @@ public class InvoiceDAOImpl extends AbstractDAO<Invoice, Integer> implements Inv
 
     @Override
     public List<Invoice> findByContractId(int contractId) throws SQLException {
-        return queryList("SELECT * FROM invoice WHERE contract_id = ?", contractId);
+        return queryList("SELECT * FROM invoice WHERE contract_id = ? ORDER BY invoice_id DESC", contractId);
+    }
+
+    @Override
+    public List<Invoice> findByStudentId(String studentId) throws SQLException {
+        return queryList(
+            "SELECT i.* FROM invoice i "
+          + "JOIN contract c ON i.contract_id = c.contract_id "
+          + "WHERE c.student_id = ? ORDER BY i.invoice_id DESC",
+            studentId
+        );
     }
 
     @Override
     public List<Invoice> findByStatus(InvoiceStatus status) throws SQLException {
-        return queryList("SELECT * FROM invoice WHERE invoice_status = ?", status.name());
+        return queryList("SELECT * FROM invoice WHERE invoice_status = ? ORDER BY invoice_id DESC", status.name());
     }
 
     @Override
     public List<Invoice> findUnpaidInvoices() throws SQLException {
-        return queryList("SELECT * FROM invoice WHERE invoice_status = 'UNPAID'");
+        return queryList("SELECT * FROM invoice WHERE invoice_status = 'UNPAID' ORDER BY invoice_id DESC");
     }
 
     @Override
@@ -86,7 +96,7 @@ public class InvoiceDAOImpl extends AbstractDAO<Invoice, Integer> implements Inv
         return queryList(
             "SELECT i.* FROM invoice i "
           + "JOIN contract c ON i.contract_id = c.contract_id "
-          + "WHERE c.student_id = ? AND i.invoice_status = 'UNPAID'",
+          + "WHERE c.student_id = ? AND i.invoice_status = 'UNPAID' ORDER BY i.invoice_id DESC",
             studentId
         );
     }
@@ -96,7 +106,7 @@ public class InvoiceDAOImpl extends AbstractDAO<Invoice, Integer> implements Inv
         return queryList(
             "SELECT i.* FROM invoice i "
           + "JOIN contract c ON i.contract_id = c.contract_id "
-          + "WHERE c.room_id = ? AND i.invoice_status = 'UNPAID'",
+          + "WHERE c.room_id = ? AND i.invoice_status = 'UNPAID' ORDER BY i.invoice_id DESC",
             roomId
         );
     }

@@ -2,6 +2,7 @@ package com.dorm.model.enums;
 
 public enum InvoiceStatus {
     UNPAID,
+    PENDING_CONFIRMATION,
     PAID;
 
     public static InvoiceStatus fromString(String value) {

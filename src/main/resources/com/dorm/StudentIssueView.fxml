@@ -14,38 +14,43 @@
 <?import javafx.scene.layout.VBox?>
 
 <HBox prefHeight="560.0" prefWidth="820.0" spacing="16.0" styleClass="content-pane"
-      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dorm.ui.controller.StudentIssueController">
 
-    <!-- Left Card: Submit New Issue Form -->
+    <!-- Left Card: Submit New Request Form -->
     <VBox prefWidth="330.0" minWidth="300.0" spacing="12.0" styleClass="card">
-        <Label styleClass="card-title" text="Report Room Issue" />
+        <Label styleClass="card-title" text="Submit Request" />
         <Label fx:id="currentRoomHintLabel" styleClass="card-subtitle" text="Room: Building A - 101" />
         <Separator />
 
         <VBox spacing="5.0">
-            <Label text="Issue Title" />
-            <TextField fx:id="issueTitleInput" prefHeight="34.0" promptText="e.g. Broken ceiling fan" />
+            <Label text="Request Type" />
+            <ComboBox fx:id="requestTypeCombo" maxWidth="Infinity" promptText="Select type..." />
+        </VBox>
+
+        <VBox spacing="5.0">
+            <Label text="Title" />
+            <TextField fx:id="issueTitleInput" prefHeight="34.0" promptText="e.g. Broken ceiling fan / Transfer date" />
         </VBox>
 
         <VBox spacing="5.0" VBox.vgrow="ALWAYS">
-            <Label text="Detailed Description" />
-            <TextArea fx:id="issueDescriptionInput" promptText="Describe what is broken and when it started..."
+            <Label text="Detailed Description / Reason" />
+            <TextArea fx:id="issueDescriptionInput" promptText="Describe issue or preferred transfer/checkout date and reason..."
                       wrapText="true" VBox.vgrow="ALWAYS" />
         </VBox>
 
         <Label fx:id="submitStatusLabel" wrapText="true" />
 
         <Button fx:id="submitIssueBtn" maxWidth="Infinity" onAction="#handleSubmitIssue" prefHeight="38.0"
-                styleClass="btn-primary" text="Submit Issue" />
+                styleClass="btn-primary" text="Submit Request" />
     </VBox>
 
-    <!-- Right Card: Room Issues List (Resolved = Green, Unresolved = Red) -->
+    <!-- Right Card: My Requests List -->
     <VBox spacing="12.0" styleClass="card" HBox.hgrow="ALWAYS">
         <HBox alignment="CENTER_LEFT" spacing="10.0">
             <VBox spacing="2.0">
-                <Label styleClass="card-title" text="Issues of Your Room" />
-                <Label styleClass="card-subtitle" text="Resolved issues appear in green; pending or processing issues appear in red." />
+                <Label styleClass="card-title" text="Your Requests History" />
+                <Label styleClass="card-subtitle" text="Track repair, room transfer, and check-out requests." />
             </VBox>
             <Region HBox.hgrow="ALWAYS" />
             <ComboBox fx:id="issueStatusFilterCombo" prefWidth="150.0" promptText="All Statuses" />
@@ -56,10 +61,11 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colReqTitle" prefWidth="150.0" text="Title" />
-                <TableColumn fx:id="colReqDescription" prefWidth="200.0" text="Description" />
+                <TableColumn fx:id="colReqType" maxWidth="115.0" minWidth="90.0" prefWidth="100.0" text="Type" />
+                <TableColumn fx:id="colReqTitle" prefWidth="140.0" text="Title" />
+                <TableColumn fx:id="colReqDescription" prefWidth="180.0" text="Description" />
                 <TableColumn fx:id="colReqTime" maxWidth="135.0" minWidth="105.0" prefWidth="120.0" text="Reported At" />
-                <TableColumn fx:id="colReqStatus" maxWidth="115.0" minWidth="95.0" prefWidth="105.0" text="Status" />
+                <TableColumn fx:id="colReqStatus" maxWidth="110.0" minWidth="90.0" prefWidth="100.0" text="Status" />
             </columns>
         </TableView>
     </VBox>

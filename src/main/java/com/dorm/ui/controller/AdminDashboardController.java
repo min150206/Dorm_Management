@@ -1,13 +1,11 @@
 package com.dorm.ui.controller;
 
 import com.dorm.exception.ServiceException;
-
 import com.dorm.model.Account;
 import com.dorm.model.Request;
 import com.dorm.model.Room;
 import com.dorm.model.enums.RequestStatus;
 import com.dorm.model.enums.RoomStatus;
-
 import com.dorm.service.ContractService;
 import com.dorm.service.InvoiceService;
 import com.dorm.service.RequestService;
@@ -18,7 +16,6 @@ import com.dorm.service.impl.InvoiceServiceImpl;
 import com.dorm.service.impl.RequestServiceImpl;
 import com.dorm.service.impl.RoomServiceImpl;
 import com.dorm.service.impl.StudentServiceImpl;
-
 import com.dorm.util.Session;
 
 import javafx.beans.property.SimpleStringProperty;
@@ -74,10 +71,10 @@ public class AdminDashboardController implements Refreshable {
     public void initialize() {
         colDashRoom.setCellValueFactory(c -> new SimpleStringProperty(
                 roomLabels.getOrDefault(c.getValue().getRoomId(), "Room #" + c.getValue().getRoomId())));
-        colDashIssueTitle.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getTitle()));
+        colDashIssueTitle.setCellValueFactory(c -> new SimpleStringProperty(
+                "[" + c.getValue().getRequestType() + "] " + c.getValue().getTitle()));
         colDashIssueDate.setCellValueFactory(c -> new SimpleStringProperty(UiFormat.timestamp(c.getValue().getRequestedTime())));
 
-        // Double-click an issue row to open that room's detail page
         dashboardIssuesTable.setRowFactory(tv -> {
             TableRow<Request> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
@@ -93,7 +90,7 @@ public class AdminDashboardController implements Refreshable {
     public void refresh() {
         Account acc = Session.getAccount();
         if (acc != null) {
-            adminEmailLabel.setText(acc.getEmail());
+            adminEmailLabel.setText(acc.getUsername());
             adminRoleBadge.setText(acc.getRole().name());
         }
 
@@ -121,10 +118,10 @@ public class AdminDashboardController implements Refreshable {
             unassignedStudentsCountLabel.setText(studentService.getStudentsWithoutRoom().size() + " Waiting");
             unpaidRoomsCountLabel.setText(invoiceService.getRoomIdsWithUnpaidInvoices().size() + " Rooms");
 
-            // Open issues = PENDING + PROCESSING sorted from oldest to newest
             List<Request> openIssues = new ArrayList<>();
             for (Request req : requestService.getAllRequests()) {
-                if (req.getRequestStatus() != RequestStatus.RESOLVED) {
+                if (req.getRequestStatus() == RequestStatus.PENDING
+                        || req.getRequestStatus() == RequestStatus.PROCESSING) {
                     openIssues.add(req);
                 }
             }

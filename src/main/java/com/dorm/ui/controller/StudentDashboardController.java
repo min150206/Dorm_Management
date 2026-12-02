@@ -1,14 +1,12 @@
 package com.dorm.ui.controller;
 
 import com.dorm.exception.ServiceException;
-
 import com.dorm.model.Account;
 import com.dorm.model.Contract;
 import com.dorm.model.Request;
 import com.dorm.model.Room;
 import com.dorm.model.RoomType;
 import com.dorm.model.Student;
-
 import com.dorm.service.AuthService;
 import com.dorm.service.ContractService;
 import com.dorm.service.RequestService;
@@ -19,7 +17,6 @@ import com.dorm.service.impl.ContractServiceImpl;
 import com.dorm.service.impl.RequestServiceImpl;
 import com.dorm.service.impl.RoomServiceImpl;
 import com.dorm.service.impl.StudentServiceImpl;
-
 import com.dorm.util.Session;
 
 import javafx.beans.property.SimpleStringProperty;
@@ -80,7 +77,8 @@ public class StudentDashboardController implements Refreshable {
         });
         colMatePhone.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getPhone()));
 
-        colIssueTitle.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getTitle()));
+        colIssueTitle.setCellValueFactory(cell -> new SimpleStringProperty(
+                "[" + cell.getValue().getRequestType() + "] " + cell.getValue().getTitle()));
         colIssueDate.setCellValueFactory(cell -> new SimpleStringProperty(UiFormat.timestamp(cell.getValue().getRequestedTime())));
         colIssueStatus.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getRequestStatus().name()));
         UiFormat.applyRequestStatusCell(colIssueStatus);
@@ -92,7 +90,6 @@ public class StudentDashboardController implements Refreshable {
         if (acc == null) {
             return;
         }
-        studentEmailLabel.setText(acc.getEmail());
 
         try {
             Optional<Student> studentOpt = authService.getStudentProfile(acc.getId());
@@ -104,6 +101,7 @@ public class StudentDashboardController implements Refreshable {
             currentStudentId = student.getStudentId();
             studentIdLabel.setText(student.getStudentId());
             studentNameLabel.setText(student.getFullName());
+            studentEmailLabel.setText(student.getEmail());
             studentGenderLabel.setText(student.getGender() != null ? student.getGender().name() : "-");
             studentPhoneLabel.setText(student.getPhone());
 
@@ -136,7 +134,7 @@ public class StudentDashboardController implements Refreshable {
             List<Student> residents = studentService.getResidentsOfRoom(roomId);
             roommatesTable.setItems(FXCollections.observableArrayList(residents));
 
-            List<Request> issues = requestService.getRequestsByRoom(roomId);
+            List<Request> issues = requestService.getRequestsByStudent(currentStudentId);
             recentIssuesTable.setItems(FXCollections.observableArrayList(issues));
             roomIssueCountBadge.setText(String.valueOf(issues.size()));
         } catch (ServiceException e) {

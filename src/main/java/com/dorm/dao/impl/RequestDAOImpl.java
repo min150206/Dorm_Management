@@ -3,6 +3,7 @@ package com.dorm.dao.impl;
 import com.dorm.dao.RequestDAO;
 import com.dorm.model.Request;
 import com.dorm.model.enums.RequestStatus;
+import com.dorm.model.enums.RequestType;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -27,7 +28,6 @@ public class RequestDAOImpl extends AbstractDAO<Request, Integer> implements Req
 
     @Override
     protected Request mapRow(ResultSet rs) throws SQLException {
-        // resolved_by is nullable
         int resolvedByRaw = rs.getInt("resolved_by");
         Integer resolvedBy = rs.wasNull() ? null : resolvedByRaw;
 
@@ -35,6 +35,7 @@ public class RequestDAOImpl extends AbstractDAO<Request, Integer> implements Req
                 rs.getInt("request_id"),
                 rs.getString("student_id"),
                 rs.getInt("room_id"),
+                RequestType.fromString(rs.getString("request_type")),
                 rs.getString("title"),
                 rs.getString("description"),
                 RequestStatus.fromString(rs.getString("request_status")),
@@ -46,14 +47,14 @@ public class RequestDAOImpl extends AbstractDAO<Request, Integer> implements Req
 
     @Override
     protected String getInsertSQL() {
-        return "INSERT INTO request (student_id, room_id, title, description, "
+        return "INSERT INTO request (student_id, room_id, request_type, title, description, "
              + "request_status, requested_time, resolved_time, resolved_by) "
-             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
+             + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
     }
 
     @Override
     protected String getUpdateSQL() {
-        return "UPDATE request SET student_id = ?, room_id = ?, title = ?, description = ?, "
+        return "UPDATE request SET student_id = ?, room_id = ?, request_type = ?, title = ?, description = ?, "
              + "request_status = ?, requested_time = ?, resolved_time = ?, resolved_by = ? "
              + "WHERE request_id = ?";
     }
@@ -62,17 +63,18 @@ public class RequestDAOImpl extends AbstractDAO<Request, Integer> implements Req
     protected void setInsertParameters(PreparedStatement ps, Request entity) throws SQLException {
         ps.setString(1, entity.getStudentId());
         ps.setInt(2, entity.getRoomId());
-        ps.setString(3, entity.getTitle());
-        ps.setString(4, entity.getDescription());
-        ps.setString(5, entity.getRequestStatus().name());
-        ps.setTimestamp(6, entity.getRequestedTime() != null
+        ps.setString(3, entity.getRequestType().name());
+        ps.setString(4, entity.getTitle());
+        ps.setString(5, entity.getDescription());
+        ps.setString(6, entity.getRequestStatus().name());
+        ps.setTimestamp(7, entity.getRequestedTime() != null
                 ? entity.getRequestedTime()
                 : new Timestamp(System.currentTimeMillis()));
-        ps.setTimestamp(7, entity.getResolvedTime());
+        ps.setTimestamp(8, entity.getResolvedTime());
         if (entity.getResolvedBy() != null) {
-            ps.setInt(8, entity.getResolvedBy());
+            ps.setInt(9, entity.getResolvedBy());
         } else {
-            ps.setNull(8, Types.INTEGER);
+            ps.setNull(9, Types.INTEGER);
         }
     }
 
@@ -80,48 +82,48 @@ public class RequestDAOImpl extends AbstractDAO<Request, Integer> implements Req
     protected void setUpdateParameters(PreparedStatement ps, Request entity) throws SQLException {
         ps.setString(1, entity.getStudentId());
         ps.setInt(2, entity.getRoomId());
-        ps.setString(3, entity.getTitle());
-        ps.setString(4, entity.getDescription());
-        ps.setString(5, entity.getRequestStatus().name());
-        ps.setTimestamp(6, entity.getRequestedTime());
-        ps.setTimestamp(7, entity.getResolvedTime());
+        ps.setString(3, entity.getRequestType().name());
+        ps.setString(4, entity.getTitle());
+        ps.setString(5, entity.getDescription());
+        ps.setString(6, entity.getRequestStatus().name());
+        ps.setTimestamp(7, entity.getRequestedTime());
+        ps.setTimestamp(8, entity.getResolvedTime());
         if (entity.getResolvedBy() != null) {
-            ps.setInt(8, entity.getResolvedBy());
+            ps.setInt(9, entity.getResolvedBy());
         } else {
-            ps.setNull(8, Types.INTEGER);
+            ps.setNull(9, Types.INTEGER);
         }
-        ps.setInt(9, entity.getRequestId());
+        ps.setInt(10, entity.getRequestId());
     }
 
     @Override
     public List<Request> findByStudentId(String studentId) throws SQLException {
-        return queryList("SELECT * FROM request WHERE student_id = ? ORDER BY requested_time DESC",
-                studentId);
+        return queryList("SELECT * FROM request WHERE student_id = ? ORDER BY requested_time DESC", studentId);
     }
 
     @Override
     public List<Request> findByRoomId(int roomId) throws SQLException {
-        return queryList("SELECT * FROM request WHERE room_id = ? ORDER BY requested_time DESC",
-                roomId);
+        return queryList("SELECT * FROM request WHERE room_id = ? ORDER BY requested_time DESC", roomId);
+    }
+
+    @Override
+    public List<Request> findByType(RequestType type) throws SQLException {
+        return queryList("SELECT * FROM request WHERE request_type = ? ORDER BY requested_time DESC", type.name());
     }
 
     @Override
     public List<Request> findByStatus(RequestStatus status) throws SQLException {
-        return queryList("SELECT * FROM request WHERE request_status = ? ORDER BY requested_time DESC",
-                status.name());
+        return queryList("SELECT * FROM request WHERE request_status = ? ORDER BY requested_time DESC", status.name());
     }
 
     @Override
     public List<Request> findByResolvedBy(int accountId) throws SQLException {
-        return queryList("SELECT * FROM request WHERE resolved_by = ? ORDER BY resolved_time DESC",
-                accountId);
+        return queryList("SELECT * FROM request WHERE resolved_by = ? ORDER BY resolved_time DESC", accountId);
     }
 
     @Override
     public List<Request> findPendingRequests() throws SQLException {
-        return queryList(
-            "SELECT * FROM request WHERE request_status = 'PENDING' ORDER BY requested_time ASC"
-        );
+        return queryList("SELECT * FROM request WHERE request_status = 'PENDING' ORDER BY requested_time ASC");
     }
 
     @Override
@@ -132,6 +134,22 @@ public class RequestDAOImpl extends AbstractDAO<Request, Integer> implements Req
              ResultSet rs = st.executeQuery(sql)) {
             while (rs.next()) {
                 ids.add(rs.getInt(1));
+            }
+        }
+        return ids;
+    }
+
+    @Override
+    public List<Integer> findRoomIdsWithOpenRequests(RequestType type) throws SQLException {
+        String sql = "SELECT DISTINCT room_id FROM request "
+                   + "WHERE request_status IN ('PENDING', 'PROCESSING') AND request_type = ?";
+        List<Integer> ids = new ArrayList<>();
+        try (PreparedStatement ps = getConnection().prepareStatement(sql)) {
+            ps.setString(1, type.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getInt(1));
+                }
             }
         }
         return ids;

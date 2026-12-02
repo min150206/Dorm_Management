@@ -10,11 +10,18 @@ public interface StudentDAO extends GenericDAO<Student, String> {
 
     Optional<Student> findByAccountId(int accountId) throws SQLException;
 
+    Optional<Student> findByEmail(String email) throws SQLException;
+
+    boolean emailExists(String email) throws SQLException;
+
     List<Student> searchByName(String keyword) throws SQLException;
 
     List<Student> findByGender(Gender gender) throws SQLException;
 
     boolean studentIdExists(String studentId) throws SQLException;
+
+    // Synced students who have not been issued a dorm account yet
+    List<Student> findWithoutAccount() throws SQLException;
 
     // Students who do not hold any ACTIVE contract
     List<Student> findWithoutActiveContract() throws SQLException;

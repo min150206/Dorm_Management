@@ -8,14 +8,15 @@ import com.dorm.db.TransactionManager;
 import com.dorm.exception.ServiceException;
 import com.dorm.model.Room;
 import com.dorm.model.RoomType;
+import com.dorm.model.enums.Gender;
 import com.dorm.model.enums.RoomStatus;
 import com.dorm.service.RoomService;
 import com.dorm.util.Session;
 import com.dorm.util.ValidationUtils;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 public class RoomServiceImpl implements RoomService {
@@ -32,36 +33,11 @@ public class RoomServiceImpl implements RoomService {
         this.roomTypeDao = roomTypeDao;
     }
 
-    private void validateRoomType(RoomType type) {
-        if (type == null) {
-            throw new ServiceException("Room type information is required.");
-        }
-        type.setTypeName(ValidationUtils.requireText(type.getTypeName(), "Room type name", 50));
-        if (type.getCapacity() < 1 || type.getPrice() < 0) {
-            throw new ServiceException("Capacity must be positive and price cannot be negative.");
-        }
-    }
-
     private RoomStatus computeRoomStatus(Room room, int capacity) {
         if (room.getRoomStatus() == RoomStatus.MAINTENANCE) {
             return RoomStatus.MAINTENANCE;
         }
         return room.getCurrentOccupancy() >= capacity ? RoomStatus.FULL : RoomStatus.AVAILABLE;
-    }
-
-    @Override
-    public RoomType addRoomType(String typeName, int capacity, long price) {
-        Session.requireManager();
-        RoomType type = new RoomType(null, typeName, capacity, price);
-        validateRoomType(type);
-        try {
-            if (roomTypeDao.findByTypeName(type.getTypeName()).isPresent()) {
-                throw new ServiceException("Room type name already exists.");
-            }
-            return roomTypeDao.save(type);
-        } catch (SQLException e) {
-            throw new ServiceException("Failed to add room type: " + e.getMessage(), e);
-        }
     }
 
     @Override
@@ -85,34 +61,13 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    public RoomType updateRoomType(RoomType type) {
-        Session.requireManager();
-        validateRoomType(type);
-        if (type.getId() == null) {
-            throw new ServiceException("Room type ID is required.");
+    public Room addRoom(int roomTypeId, String roomNumber, String building, Gender roomGender) {
+        Session.requireAdmin();
+        String validNumber = ValidationUtils.requireText(roomNumber, "Room number", 20).toUpperCase(Locale.ROOT);
+        String validBuilding = ValidationUtils.requireText(building, "Building", 20).toUpperCase(Locale.ROOT);
+        if (roomGender == null) {
+            throw new ServiceException("Room gender is required.");
         }
-
-        return TransactionManager.execute(() -> {
-            Optional<RoomType> duplicate = roomTypeDao.findByTypeName(type.getTypeName());
-            if (duplicate.isPresent() && !duplicate.get().getId().equals(type.getId())) {
-                throw new ServiceException("Room type name already exists.");
-            }
-            for (Room room : roomDao.findByRoomTypeId(type.getId())) {
-                if (room.getCurrentOccupancy() > type.getCapacity()) {
-                    throw new ServiceException("Cannot reduce capacity below existing room occupancy.");
-                }
-                room.setRoomStatus(computeRoomStatus(room, type.getCapacity()));
-                roomDao.update(room);
-            }
-            return roomTypeDao.update(type);
-        });
-    }
-
-    @Override
-    public Room addRoom(int roomTypeId, String roomNumber, String building) {
-        Session.requireManager();
-        String validNumber = ValidationUtils.requireText(roomNumber, "Room number", 20);
-        String validBuilding = ValidationUtils.requireText(building, "Building", 20);
 
         try {
             if (!roomTypeDao.existsById(roomTypeId)) {
@@ -123,7 +78,7 @@ public class RoomServiceImpl implements RoomService {
             if (duplicate) {
                 throw new ServiceException("Room " + validNumber + " already exists in building " + validBuilding + ".");
             }
-            return roomDao.save(new Room(null, roomTypeId, validNumber, validBuilding, 0, RoomStatus.AVAILABLE));
+            return roomDao.save(new Room(null, roomTypeId, validNumber, validBuilding, roomGender, 0, RoomStatus.AVAILABLE));
         } catch (SQLException e) {
             throw new ServiceException("Failed to add room: " + e.getMessage(), e);
         }
@@ -160,17 +115,6 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
-    public List<Room> getRoomsByBuilding(String building, RoomStatus status) {
-        List<Room> result = new ArrayList<>();
-        for (Room r : getRoomsByBuilding(building)) {
-            if (status == null || r.getRoomStatus() == status) {
-                result.add(r);
-            }
-        }
-        return result;
-    }
-
-    @Override
     public List<Room> getRoomsByStatus(RoomStatus status) {
         Session.requireLogin();
         if (status == null) {
@@ -194,13 +138,29 @@ public class RoomServiceImpl implements RoomService {
     }
 
     @Override
+    public List<Room> getAvailableRoomsByGender(Gender gender) {
+        Session.requireLogin();
+        if (gender == null) {
+            throw new ServiceException("Gender is required.");
+        }
+        try {
+            return roomDao.findAvailableByGender(gender);
+        } catch (SQLException e) {
+            throw new ServiceException("Failed to fetch available rooms by gender: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public Room updateRoom(Room room) {
-        Session.requireManager();
+        Session.requireAdmin();
         if (room == null || room.getId() == null) {
             throw new ServiceException("Room information is required.");
         }
-        room.setBuilding(ValidationUtils.requireText(room.getBuilding(), "Building", 20));
-        room.setRoomNumber(ValidationUtils.requireText(room.getRoomNumber(), "Room number", 20));
+        room.setBuilding(ValidationUtils.requireText(room.getBuilding(), "Building", 20).toUpperCase(Locale.ROOT));
+        room.setRoomNumber(ValidationUtils.requireText(room.getRoomNumber(), "Room number", 20).toUpperCase(Locale.ROOT));
+        if (room.getRoomGender() == null) {
+            throw new ServiceException("Room gender is required.");
+        }
         if (room.getRoomStatus() == null) {
             throw new ServiceException("Room status is required.");
         }
@@ -210,6 +170,9 @@ public class RoomServiceImpl implements RoomService {
                     .orElseThrow(() -> new ServiceException("Room not found."));
             RoomType type = roomTypeDao.findById(room.getRoomTypeId())
                     .orElseThrow(() -> new ServiceException("Room type not found."));
+            if (current.getCurrentOccupancy() > 0 && current.getRoomGender() != room.getRoomGender()) {
+                throw new ServiceException("Cannot change room gender while residents are living in the room.");
+            }
             boolean duplicate = roomDao.findByBuilding(room.getBuilding()).stream()
                     .anyMatch(r -> !r.getId().equals(room.getId())
                             && r.getRoomNumber().equalsIgnoreCase(room.getRoomNumber()));
@@ -228,7 +191,7 @@ public class RoomServiceImpl implements RoomService {
 
     @Override
     public boolean deleteRoom(int id) {
-        Session.requireManager();
+        Session.requireAdmin();
         try {
             Optional<Room> room = roomDao.findById(id);
             if (room.isEmpty()) {

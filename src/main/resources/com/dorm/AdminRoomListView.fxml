@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox prefHeight="560.0" prefWidth="820.0" spacing="14.0" styleClass="content-pane"
-      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dorm.ui.controller.AdminRoomListController">
 
     <!-- Quick Add Room / Room Type Bar -->
@@ -27,12 +27,13 @@
         <Separator />
         <HBox alignment="CENTER_LEFT" spacing="10.0">
             <Label text="New Room:" />
-            <TextField fx:id="newBuildingInput" prefWidth="100.0" promptText="Dorm (e.g. A)" />
-            <TextField fx:id="newRoomNumberInput" prefWidth="100.0" promptText="Room (e.g. 101)" />
-            <ComboBox fx:id="newRoomTypeCombo" prefWidth="170.0" promptText="Select Room Type" />
+            <TextField fx:id="newBuildingInput" prefWidth="90.0" promptText="Dorm (e.g. A)" />
+            <TextField fx:id="newRoomNumberInput" prefWidth="95.0" promptText="Room (e.g. 101)" />
+            <ComboBox fx:id="newRoomGenderCombo" prefWidth="105.0" promptText="Gender" />
+            <ComboBox fx:id="newRoomTypeCombo" prefWidth="165.0" promptText="Select Room Type" />
             <Button fx:id="addRoomBtn" onAction="#handleAddRoom" styleClass="btn-dark" text="+ Add Room" />
             <Region HBox.hgrow="ALWAYS" />
-            <ComboBox fx:id="statusFilterCombo" prefWidth="145.0" promptText="All Statuses" />
+            <ComboBox fx:id="statusFilterCombo" prefWidth="140.0" promptText="All Statuses" />
         </HBox>
     </VBox>
 
@@ -43,8 +44,9 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colBuilding" maxWidth="95.0" minWidth="75.0" prefWidth="85.0" text="Dorm" />
-                <TableColumn fx:id="colRoomNumber" maxWidth="110.0" minWidth="85.0" prefWidth="95.0" text="Room" />
+                <TableColumn fx:id="colBuilding" maxWidth="85.0" minWidth="70.0" prefWidth="80.0" text="Dorm" />
+                <TableColumn fx:id="colRoomNumber" maxWidth="95.0" minWidth="80.0" prefWidth="90.0" text="Room" />
+                <TableColumn fx:id="colRoomGender" maxWidth="95.0" minWidth="80.0" prefWidth="90.0" text="Gender" />
                 <TableColumn fx:id="colRoomType" text="Room Type" />
                 <TableColumn fx:id="colOccupancy" maxWidth="120.0" minWidth="95.0" prefWidth="105.0" text="Occupancy" />
                 <TableColumn fx:id="colPaymentRatio" maxWidth="135.0" minWidth="105.0" prefWidth="120.0" text="Payments Paid" />

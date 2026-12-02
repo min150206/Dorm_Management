@@ -38,7 +38,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public Invoice createInvoice(int contractId, String title, long fee) {
-        Session.requireManager();
+        Session.requireAdmin();
         if (fee < 0) {
             throw new ServiceException("Invoice fee cannot be negative.");
         }
@@ -90,32 +90,35 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
-    public List<Invoice> getUnpaidInvoices() {
-        Session.requireManager();
-        try {
-            return invoiceDao.findUnpaidInvoices();
-        } catch (SQLException e) {
-            throw new ServiceException("Failed to fetch unpaid invoices: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public List<Invoice> getUnpaidInvoicesByStudent(String studentId) {
+    public List<Invoice> getInvoicesByStudent(String studentId) {
         ValidationUtils.checkStudentOwnership(studentId, studentDao);
         try {
-            return invoiceDao.findUnpaidByStudentId(studentId);
+            return invoiceDao.findByStudentId(studentId);
         } catch (SQLException e) {
             throw new ServiceException("Failed to fetch student invoices: " + e.getMessage(), e);
         }
     }
 
     @Override
-    public List<Invoice> getUnpaidInvoicesByRoom(int roomId) {
-        ValidationUtils.checkRoomAccess(roomId, studentDao, contractDao);
+    public List<Invoice> getInvoicesByStatus(InvoiceStatus status) {
+        Session.requireAdmin();
+        if (status == null) {
+            throw new ServiceException("Invoice status is required.");
+        }
         try {
-            return invoiceDao.findUnpaidByRoomId(roomId);
+            return invoiceDao.findByStatus(status);
         } catch (SQLException e) {
-            throw new ServiceException("Failed to fetch unpaid invoices for room: " + e.getMessage(), e);
+            throw new ServiceException("Failed to fetch invoices by status: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List<Invoice> getUnpaidInvoices() {
+        Session.requireAdmin();
+        try {
+            return invoiceDao.findUnpaidInvoices();
+        } catch (SQLException e) {
+            throw new ServiceException("Failed to fetch unpaid invoices: " + e.getMessage(), e);
         }
     }
 
@@ -131,7 +134,7 @@ public class InvoiceServiceImpl implements InvoiceService {
 
     @Override
     public List<Invoice> getAllInvoices() {
-        Session.requireManager();
+        Session.requireAdmin();
         try {
             return invoiceDao.findAll();
         } catch (SQLException e) {
@@ -140,17 +143,46 @@ public class InvoiceServiceImpl implements InvoiceService {
     }
 
     @Override
-    public Invoice payInvoice(int id) {
+    public Invoice reportPayment(int id) {
         Session.requireLogin();
         return TransactionManager.execute(() -> {
             Invoice invoice = invoiceDao.findById(id)
                     .orElseThrow(() -> new ServiceException("Invoice not found."));
             checkInvoiceOwnership(invoice);
+            if (invoice.getInvoiceStatus() != InvoiceStatus.UNPAID) {
+                throw new ServiceException("Only UNPAID invoices can be reported as paid.");
+            }
+            invoice.setInvoiceStatus(InvoiceStatus.PENDING_CONFIRMATION);
+            return invoiceDao.update(invoice);
+        });
+    }
+
+    @Override
+    public Invoice confirmPayment(int id) {
+        Session.requireAdmin();
+        return TransactionManager.execute(() -> {
+            Invoice invoice = invoiceDao.findById(id)
+                    .orElseThrow(() -> new ServiceException("Invoice not found."));
             if (invoice.getInvoiceStatus() == InvoiceStatus.PAID) {
                 return invoice;
             }
             invoice.setInvoiceStatus(InvoiceStatus.PAID);
             invoice.setPaidTime(new Timestamp(System.currentTimeMillis()));
+            return invoiceDao.update(invoice);
+        });
+    }
+
+    @Override
+    public Invoice rejectPayment(int id) {
+        Session.requireAdmin();
+        return TransactionManager.execute(() -> {
+            Invoice invoice = invoiceDao.findById(id)
+                    .orElseThrow(() -> new ServiceException("Invoice not found."));
+            if (invoice.getInvoiceStatus() != InvoiceStatus.PENDING_CONFIRMATION) {
+                throw new ServiceException("Only PENDING_CONFIRMATION invoices can be rejected.");
+            }
+            invoice.setInvoiceStatus(InvoiceStatus.UNPAID);
+            invoice.setPaidTime(null);
             return invoiceDao.update(invoice);
         });
     }

@@ -13,7 +13,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <HBox prefHeight="560.0" prefWidth="820.0" spacing="16.0" styleClass="content-pane"
-      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dorm.ui.controller.AdminPaymentController">
 
     <!-- Left Card: Rooms & Residents Currently Owing Money -->
@@ -37,7 +37,7 @@
                 <TableColumn fx:id="colInvStudent" maxWidth="105.0" minWidth="85.0" prefWidth="95.0" text="Student" />
                 <TableColumn fx:id="colInvTitle" text="Title" />
                 <TableColumn fx:id="colInvFee" maxWidth="115.0" minWidth="90.0" prefWidth="105.0" text="Amount" />
-                <TableColumn fx:id="colInvStatus" maxWidth="90.0" minWidth="75.0" prefWidth="85.0" text="Status" />
+                <TableColumn fx:id="colInvStatus" maxWidth="165.0" minWidth="120.0" prefWidth="140.0" text="Status" />
             </columns>
         </TableView>
 
@@ -46,8 +46,9 @@
         <HBox alignment="CENTER_LEFT" spacing="10.0">
             <Label fx:id="unpaidSummaryLabel" style="-fx-font-weight: bold;" text="0 unpaid invoices" />
             <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="openDebtorRoomBtn" onAction="#handleOpenRoomDetail" styleClass="btn-secondary" text="Open Room Detail" />
-            <Button fx:id="confirmPaidBtn" onAction="#handleConfirmPaid" styleClass="btn-dark" text="Pay Selected" />
+            <Button fx:id="openDebtorRoomBtn" onAction="#handleOpenRoomDetail" styleClass="btn-secondary" text="Room Detail" />
+            <Button fx:id="rejectPaymentBtn" onAction="#handleRejectPayment" styleClass="btn-secondary" text="Reject Report" />
+            <Button fx:id="confirmPaidBtn" onAction="#handleConfirmPaid" styleClass="btn-dark" text="Confirm Paid" />
         </HBox>
     </VBox>
 

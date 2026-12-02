@@ -1,28 +1,31 @@
 package com.dorm.model;
 
 import com.dorm.model.enums.RequestStatus;
+import com.dorm.model.enums.RequestType;
 import java.sql.Timestamp;
 
 public class Request extends BaseEntity<Integer> {
 
     private String        studentId;
     private int           roomId;
+    private RequestType   requestType;
     private String        title;
     private String        description;
     private RequestStatus requestStatus;
     private Timestamp     requestedTime;
     private Timestamp     resolvedTime;
-    private Integer       resolvedBy; // Nullable: references account.account_id
+    private Integer       resolvedBy;
 
     public Request() {
     }
 
-    public Request(Integer requestId, String studentId, int roomId,
+    public Request(Integer requestId, String studentId, int roomId, RequestType requestType,
                    String title, String description, RequestStatus requestStatus,
                    Timestamp requestedTime, Timestamp resolvedTime, Integer resolvedBy) {
         super(requestId);
         this.studentId     = studentId;
         this.roomId        = roomId;
+        this.requestType   = requestType;
         this.title         = title;
         this.description   = description;
         this.requestStatus = requestStatus;
@@ -32,13 +35,16 @@ public class Request extends BaseEntity<Integer> {
     }
 
     public Integer       getRequestId()                                { return getId(); }
-    public void          setRequestId(Integer id)                       { setId(id); }
+    public void          setRequestId(Integer id)                      { setId(id); }
 
     public String        getStudentId()                                { return studentId; }
     public void          setStudentId(String studentId)                { this.studentId = studentId; }
 
     public int           getRoomId()                                   { return roomId; }
     public void          setRoomId(int roomId)                         { this.roomId = roomId; }
+
+    public RequestType   getRequestType()                              { return requestType; }
+    public void          setRequestType(RequestType requestType)       { this.requestType = requestType; }
 
     public String        getTitle()                                    { return title; }
     public void          setTitle(String title)                        { this.title = title; }
@@ -64,6 +70,7 @@ public class Request extends BaseEntity<Integer> {
                 "requestId=" + getId() +
                 ", studentId='" + studentId + '\'' +
                 ", roomId=" + roomId +
+                ", requestType=" + requestType +
                 ", title='" + title + '\'' +
                 ", requestStatus=" + requestStatus +
                 '}';

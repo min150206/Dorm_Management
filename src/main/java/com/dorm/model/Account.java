@@ -4,25 +4,31 @@ import com.dorm.model.enums.Role;
 
 public class Account extends BaseEntity<Integer> {
 
-    private String email;
-    private String password;
-    private Role   role;
+    private String  username;
+    private String  password;
+    private Role    role;
+    private boolean active = true;
 
     public Account() {
     }
 
-    public Account(Integer accountId, String email, String password, Role role) {
+    public Account(Integer accountId, String username, String password, Role role, boolean active) {
         super(accountId);
-        this.email    = email;
+        this.username = username;
         this.password = password;
         this.role     = role;
+        this.active   = active;
+    }
+
+    public Account(Integer accountId, String username, String password, Role role) {
+        this(accountId, username, password, role, true);
     }
 
     public Integer getAccountId()               { return getId(); }
     public void    setAccountId(Integer id)      { setId(id); }
 
-    public String  getEmail()                    { return email; }
-    public void    setEmail(String email)        { this.email = email; }
+    public String  getUsername()                 { return username; }
+    public void    setUsername(String username)  { this.username = username; }
 
     public String  getPassword()                 { return password; }
     public void    setPassword(String password)  { this.password = password; }
@@ -30,12 +36,16 @@ public class Account extends BaseEntity<Integer> {
     public Role    getRole()                     { return role; }
     public void    setRole(Role role)            { this.role = role; }
 
+    public boolean isActive()                    { return active; }
+    public void    setActive(boolean active)     { this.active = active; }
+
     @Override
     public String toString() {
         return "Account{" +
                 "accountId=" + getId() +
-                ", email='" + email + '\'' +
+                ", username='" + username + '\'' +
                 ", role=" + role +
+                ", active=" + active +
                 '}';
     }
 }

@@ -1,14 +1,12 @@
 package com.dorm.ui.controller;
 
 import com.dorm.App;
-
 import com.dorm.exception.ServiceException;
-
 import com.dorm.model.Account;
 import com.dorm.model.enums.Role;
-
 import com.dorm.service.AuthService;
 import com.dorm.service.impl.AuthServiceImpl;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -20,17 +18,10 @@ import java.util.Optional;
 
 public class LoginController {
 
-    @FXML
-    private TextField usernameInput;
-
-    @FXML
-    private PasswordField passwordInput;
-
-    @FXML
-    private Button loginButton;
-
-    @FXML
-    private Label statusLabel;
+    @FXML private TextField usernameInput;
+    @FXML private PasswordField passwordInput;
+    @FXML private Button loginButton;
+    @FXML private Label statusLabel;
 
     private final AuthService authService;
 
@@ -49,20 +40,20 @@ public class LoginController {
 
     @FXML
     private void handleLogin() {
-        String email = usernameInput.getText().trim();
-        String password = passwordInput.getText().trim();
+        String username = usernameInput.getText().trim();
+        String password = passwordInput.getText();
 
-        if (email.isEmpty() || password.isEmpty()) {
+        if (username.isEmpty() || password.isEmpty()) {
             statusLabel.setStyle("-fx-text-fill: #C62828;");
-            statusLabel.setText("Please enter both email and password.");
+            statusLabel.setText("Please enter both username and password.");
             return;
         }
 
         try {
-            Optional<Account> account = authService.login(email, password);
+            Optional<Account> account = authService.login(username, password);
             if (account.isEmpty()) {
                 statusLabel.setStyle("-fx-text-fill: #C62828;");
-                statusLabel.setText("Invalid email or password.");
+                statusLabel.setText("Invalid username or password.");
                 return;
             }
 

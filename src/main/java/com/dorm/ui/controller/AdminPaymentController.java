@@ -5,7 +5,6 @@ import com.dorm.model.Contract;
 import com.dorm.model.Invoice;
 import com.dorm.model.Room;
 import com.dorm.model.enums.InvoiceStatus;
-
 import com.dorm.service.ContractService;
 import com.dorm.service.InvoiceService;
 import com.dorm.service.RoomService;
@@ -41,6 +40,7 @@ public class AdminPaymentController implements Refreshable {
 
     @FXML private Label unpaidSummaryLabel;
     @FXML private Button openDebtorRoomBtn;
+    @FXML private Button rejectPaymentBtn;
     @FXML private Button confirmPaidBtn;
 
     @FXML private ComboBox<Contract> activeContractCombo;
@@ -63,7 +63,12 @@ public class AdminPaymentController implements Refreshable {
 
     @FXML
     public void initialize() {
-        paymentFilterCombo.setItems(FXCollections.observableArrayList("Unpaid Only", "All Invoices"));
+        paymentFilterCombo.setItems(FXCollections.observableArrayList(
+                "All Invoices",
+                "Unpaid Only",
+                "Pending Confirmation",
+                "Paid Only"
+        ));
         paymentFilterCombo.getSelectionModel().selectFirst();
         paymentFilterCombo.setOnAction(e -> renderInvoices());
 
@@ -128,8 +133,17 @@ public class AdminPaymentController implements Refreshable {
 
     private void renderInvoices() {
         try {
-            boolean unpaidOnly = "Unpaid Only".equals(paymentFilterCombo.getValue());
-            List<Invoice> list = unpaidOnly ? invoiceService.getUnpaidInvoices() : invoiceService.getAllInvoices();
+            String filter = paymentFilterCombo.getValue();
+            List<Invoice> list;
+            if ("Unpaid Only".equals(filter)) {
+                list = invoiceService.getUnpaidInvoices();
+            } else if ("Pending Confirmation".equals(filter)) {
+                list = invoiceService.getInvoicesByStatus(InvoiceStatus.PENDING_CONFIRMATION);
+            } else if ("Paid Only".equals(filter)) {
+                list = invoiceService.getInvoicesByStatus(InvoiceStatus.PAID);
+            } else {
+                list = invoiceService.getAllInvoices();
+            }
             adminInvoicesTable.setItems(FXCollections.observableArrayList(list));
 
             long unpaidTotal = 0;
@@ -153,13 +167,29 @@ public class AdminPaymentController implements Refreshable {
             invoiceFormStatusLabel.setText("Select an invoice first.");
             return;
         }
-        if (selected.getInvoiceStatus() == InvoiceStatus.PAID) {
+        try {
+            invoiceService.confirmPayment(selected.getId());
+            invoiceFormStatusLabel.setStyle("-fx-text-fill: #2E7D32;");
+            invoiceFormStatusLabel.setText("Confirmed invoice #" + selected.getId() + " as PAID.");
+            refresh();
+        } catch (ServiceException e) {
+            invoiceFormStatusLabel.setStyle("-fx-text-fill: #C62828;");
+            invoiceFormStatusLabel.setText(e.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleRejectPayment() {
+        Invoice selected = adminInvoicesTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            invoiceFormStatusLabel.setStyle("-fx-text-fill: #C62828;");
+            invoiceFormStatusLabel.setText("Select a pending invoice first.");
             return;
         }
         try {
-            invoiceService.payInvoice(selected.getId());
+            invoiceService.rejectPayment(selected.getId());
             invoiceFormStatusLabel.setStyle("-fx-text-fill: #2E7D32;");
-            invoiceFormStatusLabel.setText("Marked invoice #" + selected.getId() + " as PAID.");
+            invoiceFormStatusLabel.setText("Rejected payment report for invoice #" + selected.getId() + ".");
             refresh();
         } catch (ServiceException e) {
             invoiceFormStatusLabel.setStyle("-fx-text-fill: #C62828;");

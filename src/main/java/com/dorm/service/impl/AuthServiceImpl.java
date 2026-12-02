@@ -16,6 +16,7 @@ import com.dorm.util.Session;
 import com.dorm.util.ValidationUtils;
 
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -33,86 +34,145 @@ public class AuthServiceImpl implements AuthService {
         this.studentDao = studentDao;
     }
 
-    private String validateEmail(String email) {
-        String value = ValidationUtils.requireText(email, "Email", 255).toLowerCase(Locale.ROOT);
-        if (!value.matches("[^\\s@]+@[^\\s@]+\\.[^\\s@]+")) {
-            throw new ServiceException("Invalid email format.");
-        }
-        return value;
-    }
-
     @Override
-    public Optional<Account> login(String email, String password) {
+    public Optional<Account> login(String username, String password) {
         Session.logout();
-        if (password == null || password.isEmpty()) {
+        if (username == null || username.trim().isEmpty() || password == null || password.isEmpty()) {
             return Optional.empty();
         }
+        String normalizedUsername = username.trim().toLowerCase(Locale.ROOT);
         try {
-            Optional<Account> account = accountDao.findByEmailAndPassword(validateEmail(email), password);
-            account.ifPresent(Session::setAccount);
-            return account;
+            Optional<Account> accountOpt = accountDao.findByUsername(normalizedUsername);
+            if (accountOpt.isEmpty() || !PasswordUtil.matches(password, accountOpt.get().getPassword())) {
+                return Optional.empty();
+            }
+            Account account = accountOpt.get();
+            if (!account.isActive()) {
+                throw new ServiceException("Account is deactivated. Please contact an administrator.");
+            }
+            Session.setAccount(account);
+            return Optional.of(account);
         } catch (SQLException e) {
             throw new ServiceException("Login query failed: " + e.getMessage(), e);
         }
     }
 
     @Override
-    public Account registerStudent(String email, String password, String studentId,
-                                   String fullName, String phone, String gender) {
-        String mail = validateEmail(email);
-        String sId = ValidationUtils.requireText(studentId, "Student ID", 10);
-        String name = ValidationUtils.requireText(fullName, "Full name", 255);
-        ValidationUtils.requirePhone(phone);
-        Gender sex;
+    public List<Account> getAllAccounts() {
+        Session.requireAdmin();
         try {
-            sex = Gender.fromString(ValidationUtils.requireText(gender, "Gender", 10));
-        } catch (IllegalArgumentException e) {
-            throw new ServiceException("Gender must be MALE or FEMALE.");
+            return accountDao.findAll();
+        } catch (SQLException e) {
+            throw new ServiceException("Failed to fetch accounts: " + e.getMessage(), e);
         }
-        String validPassword = PasswordUtil.validate(password);
+    }
+
+    @Override
+    public Account issueStudentAccount(String studentId, String password) {
+        Session.requireAdmin();
+        String sId = ValidationUtils.requireStudentId(studentId);
+        String passwordHash = PasswordUtil.hash(password);
 
         return TransactionManager.execute(() -> {
-            if (accountDao.count() == 0) {
-                throw new ServiceException("An admin account must be created before registering students.");
+            Student student = studentDao.findById(sId)
+                    .orElseThrow(() -> new ServiceException("Synced student " + sId + " was not found."));
+            if (student.getAccountId() != null) {
+                throw new ServiceException("Student " + sId + " already has a dorm account.");
             }
-            if (accountDao.emailExists(mail) || studentDao.studentIdExists(sId)) {
-                throw new ServiceException("Email or Student ID already exists.");
+            if (accountDao.usernameExists(sId)) {
+                throw new ServiceException("Username " + sId + " already exists.");
             }
-            Account account = accountDao.save(new Account(null, mail, validPassword, Role.STUDENT));
-            studentDao.save(new Student(sId, account.getId(), name, phone, sex));
+            Account account = accountDao.save(new Account(null, sId, passwordHash, Role.STUDENT, true));
+            student.setAccountId(account.getId());
+            studentDao.update(student);
             return account;
         });
     }
 
     @Override
-    public Account registerAdmin(String email, String password) {
-        String mail = validateEmail(email);
-        String validPassword = PasswordUtil.validate(password);
+    public Account registerStudent(String email, String password, String studentId,
+                                   String fullName, String phone, String gender) {
+        Session.requireAdmin();
+        String sId = ValidationUtils.requireStudentId(studentId);
+        String passwordHash = PasswordUtil.hash(password);
+
+        return TransactionManager.execute(() -> {
+            Optional<Student> existingSynced = studentDao.findById(sId);
+            if (existingSynced.isPresent()) {
+                Student synced = existingSynced.get();
+                if (synced.getAccountId() != null) {
+                    throw new ServiceException("Student " + sId + " already has a dorm account.");
+                }
+                if (accountDao.usernameExists(sId)) {
+                    throw new ServiceException("Username " + sId + " already exists.");
+                }
+                Account account = accountDao.save(new Account(null, sId, passwordHash, Role.STUDENT, true));
+                synced.setAccountId(account.getId());
+                studentDao.update(synced);
+                return account;
+            }
+
+            String mail = ValidationUtils.requireEmail(email);
+            String name = ValidationUtils.requireText(fullName, "Full name", 255);
+            String validPhone = ValidationUtils.requirePhone(phone);
+            Gender sex;
+            try {
+                sex = Gender.fromString(ValidationUtils.requireText(gender, "Gender", 10));
+            } catch (IllegalArgumentException e) {
+                throw new ServiceException("Gender must be MALE or FEMALE.");
+            }
+
+            if (accountDao.usernameExists(sId) || studentDao.emailExists(mail)) {
+                throw new ServiceException("Student ID or Email already exists.");
+            }
+            Account account = accountDao.save(new Account(null, sId, passwordHash, Role.STUDENT, true));
+            studentDao.save(new Student(sId, account.getId(), mail, name, validPhone, sex));
+            return account;
+        });
+    }
+
+    @Override
+    public Account registerAdmin(String username, String password) {
+        String validUsername = ValidationUtils.requireUsername(username);
+        String passwordHash = PasswordUtil.hash(password);
 
         return TransactionManager.execute(() -> {
             if (accountDao.count() > 0) {
                 Session.requireAdmin();
             }
-            if (accountDao.emailExists(mail)) {
-                throw new ServiceException("Email is already taken.");
+            if (accountDao.usernameExists(validUsername)) {
+                throw new ServiceException("Username is already taken.");
             }
-            return accountDao.save(new Account(null, mail, validPassword, Role.ADMIN));
+            return accountDao.save(new Account(null, validUsername, passwordHash, Role.ADMIN, true));
         });
     }
 
     @Override
-    public Account registerStaff(String email, String password) {
+    public Account registerStaff(String username, String password) {
         Session.requireAdmin();
-        String mail = validateEmail(email);
-        String validPassword = PasswordUtil.validate(password);
+        String validUsername = ValidationUtils.requireUsername(username);
+        String passwordHash = PasswordUtil.hash(password);
 
         try {
-            if (accountDao.emailExists(mail)) {
-                throw new ServiceException("Email is already taken.");
+            if (accountDao.usernameExists(validUsername)) {
+                throw new ServiceException("Username is already taken.");
             }
-            return accountDao.save(new Account(null, mail, validPassword, Role.STAFF));
+            return accountDao.save(new Account(null, validUsername, passwordHash, Role.STAFF, true));
         } catch (SQLException e) {
             throw new ServiceException("Failed to register staff: " + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public boolean setAccountActive(int accountId, boolean active) {
+        Session.requireAdmin();
+        if (!active && Session.getAccount().getId().equals(accountId)) {
+            throw new ServiceException("You cannot deactivate your own admin account.");
+        }
+        try {
+            return accountDao.updateActiveStatus(accountId, active);
+        } catch (SQLException e) {
+            throw new ServiceException("Failed to update account status: " + e.getMessage(), e);
         }
     }
 
@@ -128,20 +188,11 @@ public class AuthServiceImpl implements AuthService {
             if (!PasswordUtil.matches(oldPassword, account.getPassword())) {
                 return false;
             }
-            account.setPassword(PasswordUtil.validate(newPassword));
+            account.setPassword(PasswordUtil.hash(newPassword));
             accountDao.update(account);
             return true;
         } catch (SQLException e) {
             throw new ServiceException("Failed to update password: " + e.getMessage(), e);
-        }
-    }
-
-    @Override
-    public boolean isEmailTaken(String email) {
-        try {
-            return accountDao.emailExists(validateEmail(email));
-        } catch (SQLException e) {
-            throw new ServiceException("Failed to check email: " + e.getMessage(), e);
         }
     }
 

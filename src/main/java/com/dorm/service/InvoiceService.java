@@ -1,6 +1,7 @@
 package com.dorm.service;
 
 import com.dorm.model.Invoice;
+import com.dorm.model.enums.InvoiceStatus;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,16 +13,22 @@ public interface InvoiceService {
 
     List<Invoice> getInvoicesByContract(int contractId);
 
+    List<Invoice> getInvoicesByStudent(String studentId);
+
+    List<Invoice> getInvoicesByStatus(InvoiceStatus status);
+
     List<Invoice> getUnpaidInvoices();
 
-    List<Invoice> getUnpaidInvoicesByStudent(String studentId);
-
-    List<Invoice> getUnpaidInvoicesByRoom(int roomId);
-
-    // Room IDs that currently have unpaid invoices
     List<Integer> getRoomIdsWithUnpaidInvoices();
 
     List<Invoice> getAllInvoices();
 
-    Invoice payInvoice(int invoiceId);
+    // Student reports completed payment: UNPAID -> PENDING_CONFIRMATION
+    Invoice reportPayment(int invoiceId);
+
+    // Admin verifies payment: UNPAID / PENDING_CONFIRMATION -> PAID
+    Invoice confirmPayment(int invoiceId);
+
+    // Admin rejects payment report: PENDING_CONFIRMATION -> UNPAID
+    Invoice rejectPayment(int invoiceId);
 }

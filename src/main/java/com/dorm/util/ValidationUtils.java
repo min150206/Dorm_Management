@@ -4,7 +4,9 @@ import com.dorm.dao.ContractDAO;
 import com.dorm.dao.StudentDAO;
 import com.dorm.exception.ServiceException;
 import com.dorm.model.enums.Role;
+
 import java.sql.SQLException;
+import java.util.Locale;
 
 public class ValidationUtils {
 
@@ -15,13 +17,37 @@ public class ValidationUtils {
         return value.trim();
     }
 
-    public static void requirePhone(String value) {
-        if (value == null || !value.matches("0[0-9]{9}")) {
-            throw new ServiceException("Phone number must contain exactly 10 digits starting with 0.");
+    public static String requireUsername(String value) {
+        String normalized = requireText(value, "Username", 20).toLowerCase(Locale.ROOT);
+        if (!normalized.matches("^[a-z0-9_]+$")) {
+            throw new ServiceException("Username may only contain lowercase letters, digits, and underscores.");
         }
+        return normalized;
     }
 
-    // Returns the student ID linked to the logged-in student account
+    public static String requireStudentId(String value) {
+        String normalized = requireText(value, "Student ID", 10);
+        if (!normalized.matches("^[0-9]+$")) {
+            throw new ServiceException("Student ID must contain digits only.");
+        }
+        return normalized;
+    }
+
+    public static String requireEmail(String value) {
+        String normalized = requireText(value, "Email", 255).toLowerCase(Locale.ROOT);
+        if (!normalized.matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new ServiceException("Invalid email format.");
+        }
+        return normalized;
+    }
+
+    public static String requirePhone(String value) {
+        if (value == null || !value.trim().matches("^0[0-9]{9}$")) {
+            throw new ServiceException("Phone number must contain exactly 10 digits starting with 0.");
+        }
+        return value.trim();
+    }
+
     public static String currentStudentId(StudentDAO studentDao) {
         Session.requireLogin();
         try {
@@ -33,7 +59,6 @@ public class ValidationUtils {
         }
     }
 
-    // Students may only touch their own records; staff and admin are not restricted
     public static void checkStudentOwnership(String studentId, StudentDAO studentDao) {
         Session.requireLogin();
         if (Session.getAccount().getRole() == Role.STUDENT
@@ -42,7 +67,6 @@ public class ValidationUtils {
         }
     }
 
-    // Students may only see a room they currently live in
     public static void checkRoomAccess(int roomId, StudentDAO studentDao, ContractDAO contractDao) {
         Session.requireLogin();
         if (Session.getAccount().getRole() != Role.STUDENT) {

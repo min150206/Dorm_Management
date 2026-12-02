@@ -12,7 +12,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <HBox prefHeight="560.0" prefWidth="820.0" spacing="16.0" styleClass="content-pane"
-      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dorm.ui.controller.AdminIssueController">
 
     <!-- Left Card: Rooms List With Red-Dot Issue Alert -->
@@ -58,11 +58,12 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colReqRoom" maxWidth="95.0" minWidth="75.0" prefWidth="85.0" text="Room" />
-                <TableColumn fx:id="colReqStudent" maxWidth="100.0" minWidth="80.0" prefWidth="90.0" text="Student" />
+                <TableColumn fx:id="colReqRoom" maxWidth="90.0" minWidth="70.0" prefWidth="80.0" text="Room" />
+                <TableColumn fx:id="colReqStudent" maxWidth="95.0" minWidth="75.0" prefWidth="85.0" text="Student" />
+                <TableColumn fx:id="colReqType" maxWidth="115.0" minWidth="90.0" prefWidth="100.0" text="Type" />
                 <TableColumn fx:id="colReqTitle" text="Title" />
-                <TableColumn fx:id="colReqReported" maxWidth="130.0" minWidth="100.0" prefWidth="115.0" text="Reported At" />
-                <TableColumn fx:id="colReqStatus" maxWidth="105.0" minWidth="85.0" prefWidth="95.0" text="Status" />
+                <TableColumn fx:id="colReqReported" maxWidth="125.0" minWidth="95.0" prefWidth="110.0" text="Reported At" />
+                <TableColumn fx:id="colReqStatus" maxWidth="100.0" minWidth="80.0" prefWidth="90.0" text="Status" />
             </columns>
         </TableView>
 
@@ -75,6 +76,7 @@
             <Label fx:id="issueActionFeedbackLabel" />
             <Region HBox.hgrow="ALWAYS" />
             <Button fx:id="setProcessingBtn" onAction="#handleSetProcessing" styleClass="btn-secondary" text="Set Processing" />
+            <Button fx:id="setRejectedBtn" onAction="#handleSetRejected" styleClass="btn-secondary" text="Reject" />
             <Button fx:id="setResolvedBtn" onAction="#handleSetResolved" styleClass="btn-primary" text="Mark Resolved" />
         </HBox>
     </VBox>

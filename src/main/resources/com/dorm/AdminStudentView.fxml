@@ -15,18 +15,19 @@
 <?import javafx.scene.layout.VBox?>
 
 <HBox prefHeight="560.0" prefWidth="820.0" spacing="16.0" styleClass="content-pane"
-      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      stylesheets="@dorm.css" xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dorm.ui.controller.AdminStudentController">
 
-    <!-- Left Card: Students Without a Room + Quick Room Allocation -->
+    <!-- Left Card: Student Directory + Quick Room Allocation -->
     <VBox spacing="12.0" styleClass="card" HBox.hgrow="ALWAYS" prefWidth="480.0">
-        <HBox alignment="CENTER_LEFT" spacing="10.0">
+        <HBox alignment="CENTER_LEFT" spacing="8.0">
             <VBox spacing="2.0">
-                <Label styleClass="card-title" text="Unassigned Students" />
-                <Label styleClass="card-subtitle" text="Registered students who do not have an active room contract." />
+                <Label styleClass="card-title" text="Students" />
+                <Label styleClass="card-subtitle" text="Assign rooms, issue accounts, or lock access." />
             </VBox>
             <Region HBox.hgrow="ALWAYS" />
-            <TextField fx:id="studentSearchInput" prefWidth="160.0" promptText="Search name..." />
+            <ComboBox fx:id="studentFilterCombo" prefWidth="145.0" promptText="All Students" />
+            <TextField fx:id="studentSearchInput" prefWidth="145.0" promptText="Search ID / name..." />
         </HBox>
 
         <TableView fx:id="unassignedStudentsTable" VBox.vgrow="ALWAYS">
@@ -34,10 +35,11 @@
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
             </columnResizePolicy>
             <columns>
-                <TableColumn fx:id="colStuId" maxWidth="105.0" minWidth="85.0" prefWidth="95.0" text="Student ID" />
+                <TableColumn fx:id="colStuId" maxWidth="95.0" minWidth="80.0" prefWidth="90.0" text="Student ID" />
                 <TableColumn fx:id="colStuName" text="Full Name" />
-                <TableColumn fx:id="colStuGender" maxWidth="90.0" minWidth="75.0" prefWidth="80.0" text="Gender" />
-                <TableColumn fx:id="colStuPhone" maxWidth="120.0" minWidth="95.0" prefWidth="110.0" text="Phone" />
+                <TableColumn fx:id="colStuGender" maxWidth="80.0" minWidth="70.0" prefWidth="75.0" text="Gender" />
+                <TableColumn fx:id="colStuPhone" maxWidth="110.0" minWidth="90.0" prefWidth="100.0" text="Phone" />
+                <TableColumn fx:id="colStuAccountStatus" maxWidth="110.0" minWidth="90.0" prefWidth="100.0" text="Account" />
             </columns>
         </TableView>
 
@@ -46,23 +48,23 @@
         <!-- Quick Assign Selected Student to an Available Room -->
         <HBox alignment="CENTER_LEFT" spacing="8.0">
             <Label style="-fx-font-weight: bold;" text="Assign Room:" />
-            <ComboBox fx:id="availableRoomCombo" prefWidth="165.0" promptText="Available room..." />
-            <DatePicker fx:id="assignEndDatePicker" prefWidth="135.0" promptText="Contract end date" />
+            <ComboBox fx:id="availableRoomCombo" prefWidth="160.0" promptText="Available room..." />
+            <DatePicker fx:id="assignEndDatePicker" prefWidth="130.0" promptText="Contract end date" />
             <Button fx:id="assignSelectedStudentBtn" onAction="#handleAssignRoom" styleClass="btn-primary" text="Assign" />
             <Region HBox.hgrow="ALWAYS" />
-            <Button fx:id="deleteStudentBtn" onAction="#handleDeleteStudent" styleClass="btn-secondary" text="Delete" />
+            <Button fx:id="toggleAccountActiveBtn" onAction="#handleToggleAccountActive" styleClass="btn-secondary" text="Lock / Unlock" />
         </HBox>
     </VBox>
 
-    <!-- Right Card: Register New Student Account -->
+    <!-- Right Card: Issue Dorm Account -->
     <VBox prefWidth="300.0" minWidth="275.0" spacing="10.0" styleClass="card">
-        <Label styleClass="card-title" text="Register Student" />
-        <Label styleClass="card-subtitle" text="Create login credentials and profile for a new student." wrapText="true" />
+        <Label styleClass="card-title" text="Issue Dorm Account" />
+        <Label styleClass="card-subtitle" text="Select a synced student on the left (or enter details) to issue a dorm login." wrapText="true" />
         <Separator />
 
         <VBox spacing="4.0">
-            <Label text="Student ID" />
-            <TextField fx:id="regStudentIdInput" promptText="e.g. SV001" />
+            <Label text="Student ID (Digits only)" />
+            <TextField fx:id="regStudentIdInput" promptText="e.g. 10422001" />
         </VBox>
 
         <VBox spacing="4.0">
